@@ -70,7 +70,7 @@ export async function inspectVideo(video, blob, score, progress) {
   const frameDuration = length ? duration/length : 1/30;
   const count = length || Math.max(8, Math.round(duration/frameDuration));
   const thumbnails = [], rows = [];
-  let peakImage = '', bestRot = -1;
+  let peakImage = '', peakDefectImage = '', bestRot = -1, bestDefect = -1;
   for (let segment=0; segment<8; segment++) {
     const left = Math.floor(segment*count/8), right = Math.floor((segment+1)*count/8)-1;
     const k = Math.min(right-left+1, 5), middle = (left+right)/2;
@@ -83,10 +83,14 @@ export async function inspectVideo(video, blob, score, progress) {
       const thumb = qualityThumbnail(video);
       if (!thumb || thumbnails.some(other => similar(thumb, other))) continue;
       progress(segment+1);
-      const result = await score(video);
+      const result = await score(video,index*duration/count,segment+1);
       if (result.rot > bestRot) {
         peakImage = canvasFrame(video, 480).toDataURL('image/jpeg', 0.82);
         bestRot = result.rot;
+      }
+      if (result.defect > bestDefect) {
+        peakDefectImage = canvasFrame(video, 480).toDataURL('image/jpeg', 0.82);
+        bestDefect = result.defect;
       }
       thumbnails.push(thumb);
       rows.push({...result, seconds:index*duration/count});
@@ -94,5 +98,5 @@ export async function inspectVideo(video, blob, score, progress) {
     }
     if (rows.length !== segment+1) throw Error('这一时段没有足够清晰且有变化的画面，请让单颗苹果缓慢滚动后重拍。');
   }
-  return {rows, peakImage};
+  return {rows, peakImage, peakDefectImage};
 }

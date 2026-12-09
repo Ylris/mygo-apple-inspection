@@ -8,12 +8,15 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
     steps:
-      - name: Download the public v1.0.0 executable
+      - uses: actions/checkout@v4
+      - name: Download the public v1.1.0 executable
         shell: pwsh
         run: |
-          curl.exe --fail --retry 3 -L -o mygo.exe https://github.com/Ylris/mygo-apple-inspection/releases/download/v1.0.0/mygo.exe
-          curl.exe --fail --retry 3 -L -o checks.txt https://github.com/Ylris/mygo-apple-inspection/releases/download/v1.0.0/SHA256SUMS.txt
+          curl.exe --fail --retry 3 -L -o mygo.exe https://github.com/Ylris/mygo-apple-inspection/releases/download/v1.1.0/mygo.exe
+          curl.exe --fail --retry 3 -L -o checks.txt https://github.com/Ylris/mygo-apple-inspection/releases/download/v1.1.0/SHA256SUMS.txt
           $record = Get-Content checks.txt | Where-Object { $_ -match '  mygo\.exe$' }
           if (-not $record -or ((Get-FileHash mygo.exe -Algorithm SHA256).Hash -ne $record.Substring(0,64))) { throw "Checksum mismatch" }
       - uses: actions/setup-python@v5
@@ -25,7 +28,7 @@ jobs:
         run: |
           from pathlib import Path
           import subprocess
-          from playwright.sync_api import sync_playwright, expect
+          from playwright.sync_api import sync_playwright
           program = subprocess.Popen([str(Path("mygo.exe").resolve()), "--serve"], stdout=subprocess.PIPE, text=True)
           try:
               url = program.stdout.readline().strip()
@@ -34,27 +37,8 @@ jobs:
                   with p.chromium.launch(channel="msedge") as browser:
                       page = browser.new_page()
                       page.goto(url)
-                      expect(page.locator("#auc")).to_have_text("1.000")
-                      page.locator("#q-run").click()
-                      expect(page.locator("#q-verdict")).to_contain_text("推断品质")
-                      assert 0 < float(page.locator("#q-score").inner_text()) < 100
-                      page.locator("#q-threshold").fill("0")
-                      expect(page.locator("#q-verdict")).to_have_text("推断品质差")
-                      expect(page.locator("#q-fp")).to_have_text("401")
-                      page.locator("#q-reset").click()
-                      page.locator("#inspect-tab").click()
-                      for sample, verdict in [("fresh","未见明显腐烂"),("rot","疑似烂果"),("bruise","未见明显腐烂"),("rolling","未见明显腐烂")]:
-                          page.locator("[data-sample="+sample+"]").click()
-                          expect(page.locator("#numbers")).to_be_visible(timeout=90000)
-                          expect(page.locator("#verdict")).to_have_text(verdict)
-                          print(sample, page.locator("#risk-value").inner_text())
-                      expect(page.locator("#frame-scores tr")).to_have_count(8)
-                      page.locator("#report-tab").click()
-                      expect(page.locator("#auc")).to_be_visible()
-                      page.locator("#report-threshold").fill("0")
-                      expect(page.locator("#fp")).to_have_text("627")
-                      page.locator("#original-report-tab").click()
-                      expect(page.locator("#original-report")).to_contain_text("RBF")
+                      script = Path("08-mygo应用与汇报/desktop/verify-macos.js").read_text(encoding="utf-8")
+                      print(page.evaluate(script))
           finally:
               program.terminate()
               program.wait(timeout=10)

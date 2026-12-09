@@ -30,7 +30,7 @@ function buildChart(svg, data, positives) {
   const x = fpr => 59 + 350 * fpr;
   const y = tpr => 242 - 215 * tpr;
   const add = (name, attrs, text) => svg.appendChild(chartElement(name, attrs, text));
-  add('title', {}, '首次报告三个模型的测试集 ROC 曲线');
+  add('title', {}, '三个品质模型的测试集 ROC 曲线');
   for (const tick of [0, .25, .5, .75, 1]) {
     add('line', {x1:x(tick), y1:y(0), x2:x(tick), y2:y(1), stroke:'#e3dfe9'});
     add('line', {x1:x(0), y1:y(tick), x2:x(1), y2:y(tick), stroke:'#e3dfe9'});
@@ -54,29 +54,30 @@ function buildChart(svg, data, positives) {
 }
 
 const markup = `
-  <div class="intro"><h1>首次报告的三模型评分</h1>
-    <p>从 800 条留出记录中选择一条，查看三种模型怎样用同一组品质指标判断 Good 或 Bad。这些数值来自原始表格。</p></div>
+  <div class="intro"><h1>模型与阈值</h1>
+    <p>选择模型并调节判坏阈值，观察同一颗苹果的判定、检出率和误报率。这里使用 800 条有标签的表格样本。</p></div>
   <div class="om-grid">
     <article class="om-panel">
-      <h2>逐样本判定</h2>
-      <form class="om-search" data-role="lookup"><label>按 A_id 查找<input type="search" inputmode="numeric" pattern="[0-9]+" placeholder="输入原始编号" required data-role="query"></label>
+      <h2>设置判定条件</h2>
+      <div class="om-controls"><label>选择模型<select data-role="model"></select></label>
+        <label>判坏阈值<input data-role="cut" type="number" aria-label="阈值数值"></label></div>
+      <label class="om-slider">调整阈值<input data-role="slider" type="range" aria-label="调整模型阈值"></label>
+      <div class="om-range"><span data-role="range"></span><button type="button" data-role="reset">恢复该模型默认值</button></div>
+      <h3>查看样本判定</h3>
+      <form class="om-search" data-role="lookup"><label>按 A_id 查找<input type="search" inputmode="numeric" pattern="[0-9]+" placeholder="输入样本编号" required data-role="query"></label>
         <button type="submit">查找</button></form>
       <div data-role="error" class="om-error" role="status"></div>
       <div class="om-sample-nav"><button type="button" data-role="back" aria-label="上一条测试样本">上一条</button><span data-role="index"></span><button type="button" data-role="next" aria-label="下一条测试样本">下一条</button></div>
       <p class="om-current" data-role="current" aria-live="polite"></p>
       <table class="om-table om-score"><caption>当前样本的分数与判定</caption><thead><tr><th scope="col">模型</th><th scope="col">原始分数</th><th scope="col">判定</th></tr></thead><tbody data-role="scores"></tbody></table>
       <p class="om-note">两种逻辑回归给出模型估计的 Bad 概率。RBF-SVM 显示带符号的判别分数，默认分界为 0。三个分数均随判坏倾向升高。</p>
-      <details class="om-details" open><summary>原表七项特征</summary><dl data-role="features" class="om-features"></dl><p class="om-note">原表使用经过缩放的数值，未标定物理单位。</p></details>
+      <details class="om-details" open><summary>样本的七项品质指标</summary><dl data-role="features" class="om-features"></dl><p class="om-note">表中为缩放后的特征值。</p></details>
     </article>
     <article class="om-panel"><h2>三模型 ROC 对比</h2>
       <svg class="om-chart" data-role="plot" viewBox="0 0 435 290" role="img" aria-label="三种模型的 ROC 曲线与当前操作点"></svg>
       <div class="om-legend" data-role="legend"></div>
-      <div class="om-controls"><label>调节模型<select data-role="model"></select></label>
-        <label>判为 Bad 的门槛<input data-role="cut" type="number" aria-label="门槛数值"></label></div>
-      <label class="om-slider">调整门槛<input data-role="slider" type="range" aria-label="调整模型门槛"></label>
-      <div class="om-range"><span data-role="range"></span><button type="button" data-role="reset">恢复该模型默认值</button></div>
       <p class="om-operating" data-role="operating"></p>
-      <table class="om-table"><caption>当前模型在全部测试样本上的混淆矩阵</caption><thead><tr><th>原表标签</th><th scope="col">判为 Bad</th><th scope="col">判为 Good</th></tr></thead>
+      <table class="om-table"><caption>当前模型在全部测试样本上的混淆矩阵</caption><thead><tr><th>样本标签</th><th scope="col">判为 Bad</th><th scope="col">判为 Good</th></tr></thead>
         <tbody><tr><th scope="row">Bad</th><td data-role="tp"></td><td data-role="fn"></td></tr><tr><th scope="row">Good</th><td data-role="fp"></td><td data-role="tn"></td></tr></tbody></table>
     </article>
   </div>
@@ -85,12 +86,12 @@ const markup = `
     <div class="om-list-scroll"><table class="om-table"><caption class="om-sr">三模型逐条测试分数</caption><thead><tr><th>A_id</th><th>标签</th><th>线性 LR</th><th>二次 LR</th><th>SVM</th></tr></thead><tbody data-role="records"></tbody></table></div>
     <div class="om-pages"><button type="button" data-role="prev-page">上一页</button><label>第 <select data-role="page" aria-label="测试记录页码"></select> 页</label><span data-role="page-count"></span><button type="button" data-role="next-page">下一页</button></div>
   </details>
-  <p class="om-source">来源为首次课程汇报归档的 Apple Quality 数据和复现代码。测试集含 399 条 Bad、401 条 Good，按原报告的分层划分与超参数计算。</p>`;
+  <p class="om-source">数据来自 Apple Quality。测试集包含 399 条 Bad、401 条 Good。</p>`;
 
 export async function mountOriginal(container) {
   if (container.dataset.originalReady === 'yes') return;
   container.classList.add('original-models');
-  container.textContent = '正在加载原报告的留出记录…';
+  container.textContent = '正在加载模型和测试样本…';
   const resource = new URL('./original-models.json', import.meta.url);
   let response;
   try {
@@ -101,7 +102,7 @@ export async function mountOriginal(container) {
     initialize(container, data);
     container.dataset.originalReady = 'yes';
   } catch (error) {
-    container.textContent = '原报告评分未能加载。';
+    container.textContent = '模型评分未能加载。';
     const retry = document.createElement('button');
     retry.type = 'button'; retry.textContent = '重试';
     retry.addEventListener('click', () => mountOriginal(container));
@@ -126,7 +127,7 @@ function initialize(container, data) {
     const item = document.createElement('span');
     const swatch = document.createElement('i'); swatch.style.borderColor = colors[i];
     if (i > 0) swatch.style.borderTopStyle = i===1?'dashed':'dotted';
-    item.append(swatch, m.name + ' ' + digits(m.auc)); fields.legend.append(item);
+    item.append(swatch, m.name + ' · AUC ' + digits(m.auc)); fields.legend.append(item);
   });
   for (let i = 0; i <= lastPage; i++) fields.page.add(new Option(String(i+1),String(i+1)));
   fields['page-count'].textContent = '共 '+(lastPage+1)+' 页';
@@ -146,7 +147,7 @@ function initialize(container, data) {
     const row = rows[selected];
     fields.index.textContent = (selected+1)+' / '+rows.length;
     fields.back.disabled=selected===0; fields.next.disabled=selected===rows.length-1;
-    fields.current.textContent='A_id '+row.id+'　原表标签 '+truth(row.label);
+    fields.current.textContent='A_id '+row.id+'　样本标签 '+truth(row.label);
     fields.scores.replaceChildren();
     data.models.forEach((m,i)=>{
       const tr=fillRow(fields.scores,[m.name, digits(row.scores[i]), truth(Number(row.scores[i]>=cutoffs[i]))]);

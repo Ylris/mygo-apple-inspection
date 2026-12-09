@@ -21,26 +21,55 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def verify_quality(page):
-    """Check the opening workflow, including color support and the independent Bad cutoff."""
-    expect(page.locator("#quality-tab")).to_have_attribute("aria-pressed", "true")
-    page.locator("#q-run").click()
-    expect(page.locator("#q-method")).to_contain_text("采用颜色估 SSC")
-    result = {field:page.locator("#q-" + field).inner_text()
-              for field in ("width","fraction","lab","ssc","sweetness","crunchiness","score","verdict")}
-    page.locator("#q-use-color").uncheck()
-    expect(page.locator("#q-method")).to_contain_text("仅用大小")
-    page.locator("#q-use-color").check()
-    expect(page.locator("#q-score")).to_have_text(result["score"])
-    page.locator("#q-threshold").focus()
-    page.keyboard.press("Home")
-    expect(page.locator("#q-verdict")).to_have_text("推断品质差")
-    page.keyboard.press("End")
-    expect(page.locator("#q-verdict")).to_have_text("推断品质好")
-    page.locator("#q-reset").click()
-    page.locator("#q-file").set_input_files(str(WEB/"examples/fresh.jpg"))
-    page.locator("#q-run").click()
-    expect(page.locator("#q-ssc")).to_have_text("色度超出参考范围")
-    return result
+    """Check the public entry points, including visual referrals at either table cutoff."""
+    expect(page.locator("nav button")).to_have_count(2)
+    expect(page.locator("#original-report-tab")).to_have_text("模型与阈值")
+    expect(page.locator("#original-report-tab")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("[data-role=scores] tr")).to_have_count(3)
+    page.locator("#quality-tab").click()
+    expected = {
+        "fresh": "初筛通过", "golden": "需复检 · 可见外观缺陷", "rot": "品质差 · 疑似腐烂",
+        "bruise": "需复检 · 可见外观缺陷", "scab": "需复检 · 可见外观缺陷",
+        "rolling": "需复检 · 可见外观缺陷", "healthy-turn": "初筛通过", "damaged-turn": "需复检 · 可见外观缺陷",
+    }
+    records = {}
+    for key, verdict in expected.items():
+        page.locator(f"[data-q-example={key}]").click()
+        expect(page.locator("#q-visual")).to_be_visible(timeout=90000)
+        expect(page.locator("#q-verdict")).to_have_text(verdict)
+        record = {field:page.locator("#q-" + field).text_content()
+                  for field in ("width","fraction","lab","ssc","sweetness","crunchiness",
+                                "score","rot-score","defect-score","verdict")}
+        if key in ("rolling", "healthy-turn", "damaged-turn"):
+            expect(page.locator("#q-frame-scores tr")).to_have_count(8)
+            record["representative"] = page.locator("#q-representative").text_content()
+            record["rot_peak_time"] = page.locator("#q-rot-time").text_content()
+            record["defect_peak_time"] = page.locator("#q-defect-time").text_content()
+        if key=="golden":
+            expect(page.locator("#q-method")).to_contain_text("采用颜色估 SSC")
+            page.locator("#q-use-color").uncheck()
+            expect(page.locator("#q-method")).to_contain_text("仅用大小")
+            page.locator("#q-use-color").check()
+            expect(page.locator("#q-score")).to_have_text(record["score"])
+        page.locator("#q-threshold").focus()
+        page.keyboard.press("Home")
+        expect(page.locator("#q-verdict")).to_have_text("推断品质差" if verdict=="初筛通过" else verdict)
+        page.keyboard.press("End")
+        expect(page.locator("#q-verdict")).to_have_text(verdict)
+        page.locator("#q-reset").click()
+        records[key] = record
+    # Upload identical pixels with a misleading new name to check that only content decides the result.
+    page.locator("#q-file").set_input_files({"name":"normal.jpg", "mimeType":"image/jpeg",
+                                             "buffer":(WEB/"examples/rot.jpg").read_bytes()})
+    expect(page.locator("#q-verdict")).to_have_text(expected["rot"],timeout=90000)
+    page.locator("#q-file").set_input_files(str(WEB/"examples/healthy-turn.mp4"))
+    expect(page.locator("#q-verdict")).to_have_text(expected["healthy-turn"],timeout=90000)
+    expect(page.locator("#q-frame-scores tr")).to_have_count(8)
+    page.locator("#q-file").set_input_files({"name":"bad-encoding.mp4", "mimeType":"video/mp4",
+                                             "buffer":b"not an encoded video"})
+    expect(page.locator("#q-verdict")).to_have_text("需复检 · 取证不足", timeout=90000)
+    expect(page.locator("#q-visual")).to_be_hidden()
+    return records
 
 
 def verify(edge, inputs, report):
@@ -66,40 +95,9 @@ def verify(edge, inputs, report):
                     route.abort()
             page.route("**/*",intercept)
             page.goto(origin + "/app/")
-            quality_sample=verify_quality(page)
-            page.locator("#inspect-tab").click()
-            sample_results={}
-            for key, kind in [("fresh","未见明显腐烂"),("rot","疑似烂果"),("bruise","未见明显腐烂"),("rolling","未见明显腐烂")]:
-                page.locator(f"[data-sample={key}]").click()
-                expect(page.locator("#run")).to_be_enabled(timeout=120000)
-                expect(page.locator("#verdict")).to_have_text(kind)
-                expect(page.locator("#numbers")).to_be_visible()
-                sample_results[key] = {"displayed_risk_out_of_100":page.locator("#risk-value").inner_text(),
-                                       "displayed_defect_out_of_100":page.locator("#defect-score").inner_text(),
-                                       "verdict":kind,"note":page.locator("#message").inner_text()}
-            page.locator("#file").set_input_files(str(WEB/"examples/rot.jpg"))
-            page.locator("#run").click()
-            expect(page.locator("#verdict")).to_have_text("疑似烂果",timeout=90000)
-            page.locator("#file").set_input_files(str(WEB/"examples/rolling.mp4"))
-            page.locator("#run").click()
-            expect(page.locator("#details")).to_contain_text("8 个视角",timeout=90000)
-            page.locator("#report-tab").click()
-            expect(page.locator("#matrix")).to_contain_text("777")
+            sample_results=verify_quality(page)
             page.set_viewport_size({"width":390,"height":844})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            threshold = page.locator("#report-threshold")
-            threshold.focus()
-            page.keyboard.press("Home")
-            expect(page.locator("#fp")).to_have_text("627")
-            expect(page.locator("#tp")).to_have_text("150")
-            page.keyboard.press("End")
-            expect(page.locator("#fn")).to_have_text("150")
-            expect(page.locator("#tn")).to_have_text("627")
-            page.locator("#report-reset").click()
-            expect(page.locator("#fp")).to_have_text("0")
-            expect(page.locator("#inspect-cutoff")).to_have_text("78.2")
-            expect(page.locator("#auc")).to_have_text("1.000")
-            expect(page.locator("#frame-scores tr")).to_have_count(8)
             refs = rot if inputs == "all" else rot[:5]
             sample = [{"path":"/photos/"+r["path"].removeprefix("data/images/")} for r in refs]
             actual = page.evaluate("""async samples => {
@@ -122,7 +120,7 @@ def verify(edge, inputs, report):
         check[key] = {"n":len(refs),"decision_disagreements":disagreements,
                       "max_abs_score_difference":max(deltas),"mean_abs_score_difference":sum(deltas)/len(deltas)}
     summary={"browser":"Chromium (Microsoft Edge)" if edge else "Playwright Chromium","external_requests":external,
-             "quality_golden_example":quality_sample, "built_in_samples":sample_results,"retained_photo_comparison":check}
+             "quality_golden_example":sample_results["golden"], "built_in_samples":sample_results,"retained_photo_comparison":check}
     report.write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n")
     print(json.dumps(check,ensure_ascii=False),flush=True)
 

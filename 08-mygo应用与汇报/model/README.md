@@ -1,6 +1,6 @@
 # mygo 的表面腐烂判定
 
-应用默认打开[两阶段品质推断](两阶段品质模型.md)。下文对应辅助的「外观检查」与「腐烂 ROC」页面。
+「品质检查」将以下果面模型与[两阶段品质推断](两阶段品质模型.md)用于同一份采购判定。
 
 mygo 用两个分类头分别回答“是否有表面腐烂迹象”和“是否有外观缺陷”。二者共享已有的冻结 ResNet-18，每张画面只需提取一次特征。相机视野决定了可观察的果面；肉眼看不出的内部问题没有对应的训练标签。
 
@@ -10,9 +10,9 @@ mygo 用两个分类头分别回答“是否有表面腐烂迹象”和“是否
 | 外观缺陷，照片 | 碰伤、疮痂、腐烂均为阳性 | 0.543 | 若未见腐烂而有缺陷，单独提示复核碰伤或疮痂 |
 | 外观缺陷，视频 | 逐帧计算上项分数，八帧取最高 | 0.962 | 阶段 04 的整果缺陷判定 |
 
-界面将两项原始分数各乘以 100。腐烂风险分决定“疑似烂果／未见明显腐烂”，一般外观缺陷分用于复检参考。腐烂阈值默认 78.2 分，可以在检测页或验证页调整。两个页面共享该值；调节后直接用已算出的分数更新判定。验证页根据 777 条留出照片的连续分数重算混淆矩阵及 ROC 工作点。AUC 度量这些分数在所有门槛上的排序表现。
+界面将两项原始分数各乘以 100。腐烂超过或达到门槛时显示「品质差 · 疑似腐烂」，一般缺陷过线时显示「需复检 · 可见外观缺陷」。两者都在门槛下时再比较表格品质 Bad 分与用户设置的品质阈值；测量或视角不足时提示复检。
 
-转动视频每个时段选一个清晰、与此前视角不同的画面，分别显示八个视角的时间及两项分数，各取最高分汇总。最高腐烂分与当前腐烂阈值比较。输出的是多视角腐烂提示。目前公开整果视频的标签仅描述一般外观缺陷，尚无独立的整果腐烂真值验证。视频证据图显示腐烂分数最高的视角。
+转动视频沿整段时间划分八段，每段选择一个清晰且有变化的画面。两项视觉分数各取八帧最高值，并分别保存证据帧与时刻。第 5 段的有效帧用于估计甜度、脆度。公开整果视频的标签描述一般外观缺陷，整果腐烂提示尚待专门标注的独立视频验证。
 
 ## 单图 ROC 实验
 
@@ -40,8 +40,10 @@ uv run --no-project --with playwright python 08-mygo应用与汇报/model/verify
 
 完整安装包包含推理所需资源。应用以相对路径加载 `web/apple.onnx`、ONNX Runtime Web 1.20.1 的单线程 WASM 和 MP4Box.js 0.5.4 的 MP4 元数据读取器；对应许可随 `web/vendor` 提供。CPU 执行需要支持 WebAssembly SIMD 的浏览器和 Android System WebView。运行时只读取设备上选择的文件。
 
-三个照片示例分别取公开留出集在 fresh、rot_defect、bruise_defect 类的第一张。Healthy-Defective-Fruits 数据由 Luis Chuquim 等发布。[公开图像来源](https://github.com/luischuquim/Healthy-Defective-Fruits/tree/967ef53c60e195fcda3d64cff90d28cacfc50540/apple_images/apple_real_images)
+正常、腐烂、碰伤三个照片示例分别取公开留出集在 fresh、rot_defect、bruise_defect 类的第一张。Healthy-Defective-Fruits 数据由 Luis Chuquim 等发布。[公开图像来源](https://github.com/luischuquim/Healthy-Defective-Fruits/tree/967ef53c60e195fcda3d64cff90d28cacfc50540/apple_images/apple_real_images)
 
 转动视频展示 Fruits-360 Apple 10 的同轴拍摄序列，作者为 Mihai Oltean。32 张图片由项目重新编码为视频，按 CC BY-SA 4.0 分享。上游标签为“明显外观缺陷”。[Fruits-360 源图](https://github.com/fruits-360/fruits-360-original-size/tree/d08d3d5b1abfdace697870b0f6aeee0a4edb74b4/Test/Apple%2010) · [许可](https://creativecommons.org/licenses/by-sa/4.0/)
 
 默认品质页选用 Fruits-360 Apple Golden 3 的 r0_223 帧。该样本用于演示照片 Lab 在参考范围内时的估糖步骤，未附带这颗苹果的品质或糖度真值。[金冠样图来源](https://github.com/fruits-360/fruits-360-original-size/tree/d08d3d5b1abfdace697870b0f6aeee0a4edb74b4/Test/Apple%20Golden%203) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+新增疮痂示例为同一数据集的留出照片 C_REAL_0004。正常外观转动使用 Fruits-360 的 Apple Red 2 同轴序列。局部损伤多视角短片取自 FruitNet 的 fn-288e4f6d59 组，发布者标签为 Bad，果面一侧可见塌陷和褐变。V. Meshram 与 K. Patil 采集，Saravanan Rajan 发布该子集。本项目按原拍摄顺序选帧并重新编码。这些示例便于课堂对照，独立测试统计见各阶段实验。[Fruits-360 样本索引](../../04-整果验证/results/test_per_fruit.csv) · [FruitNet 对象与来源](../../07-整果误拦分析/新批次数据/README.md)

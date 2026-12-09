@@ -33,7 +33,7 @@
     self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1100,760)
         styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable|NSWindowStyleMaskMiniaturizable
         backing:NSBackingStoreBuffered defer:NO];
-    self.window.title=@"mygo · 苹果品质推断";
+    self.window.title=@"mygo · 苹果品质检查";
     self.window.minSize=NSMakeSize(520,420);
     self.window.releasedWhenClosed=NO;
     WKWebView *web=[[WKWebView alloc] initWithFrame:NSZeroRect];

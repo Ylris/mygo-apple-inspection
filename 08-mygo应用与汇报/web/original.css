@@ -29,7 +29,7 @@
 .om-legend { display:flex;flex-wrap:wrap;gap:7px 14px;margin:8px 0 14px;color:#493b53;font-size:13px }
 .om-legend span {display:inline-flex;align-items:center;gap:5px}
 .om-legend i {width:18px;border-top:3px solid;}
-.om-controls { border-top:1px solid #e2dbe6;padding-top:15px;align-items:end; }
+.om-controls { align-items:end; }
 .om-controls :is(select,input) { width:100% }.om-controls label { flex:1;min-width:100px }
 .om-slider { margin-top:12px }.om-slider input {width:100%;margin:0;accent-color:#704596;cursor:pointer;min-height:28px}
 .om-range { justify-content:space-between;font-size:13px;color:#60566a }.om-range button {font-size:13px;min-height:32px}
@@ -45,3 +45,5 @@
  .om-list .om-table{font-size:13px}.om-pages{gap:6px;justify-content:space-between}.om-pages button{padding:6px 8px}
  .om-list .om-table button{min-height:40px}
 }
+
+.om-panel h3 { margin:18px 0 12px;border-top:1px solid #e2dbe6;padding-top:16px;color:#352046;font-size:17px }

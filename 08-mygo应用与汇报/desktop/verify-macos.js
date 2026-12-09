@@ -1,36 +1,41 @@
 (async () => {
-    const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-    for (let i = 0; i < 200 && document.querySelector('#auc')?.textContent !== '1.000'; ++i) await pause(100);
+    const el = selector => document.querySelector(selector);
+    const waitFor = async (check, message) => {
+        for (let i = 0; i < 900; i++) {
+            if (check()) return;
+            await new Promise(resolve => setTimeout(resolve,100));
+        }
+        throw Error(message);
+    };
+    const adjust = (input, value, event='input') => {
+        input.value = String(value);
+        input.dispatchEvent(new Event(event, {bubbles:true}));
+    };
+    await waitFor(()=>el('[data-role="model"]')?.options.length===3,'Three models failed to load');
+    const tabs = [...document.querySelectorAll('header nav button')].map(button=>button.textContent);
+    if (tabs.join('/')!=='模型与阈值/品质检查' || el('#original-report').hidden) throw Error('Two-page navigation missing');
+    const field = role => el('[data-role="'+role+'"]');
+    adjust(field('model'),2,'change');
+    adjust(field('slider'),field('slider').min);
+    if (field('fp').textContent!=='401' || field('tp').textContent!=='399') throw Error('SVM threshold not applied');
+    field('reset').click();
+    el('#quality-tab').click();
+    await waitFor(()=>el('[data-q-example="fresh"]') && el('#q-result').dataset.state==='review','Default example failed');
     const output = [];
-    for (let i=0;i<250 && !document.querySelector('#q-run:not(:disabled)');i++) await pause(100);
-    document.querySelector('#q-run').click();
-    for (let i=0;i<250 && !document.querySelector('#q-score')?.textContent.trim();i++) await pause(100);
-    const score = Number(document.querySelector('#q-score').textContent.trim());
-    if (!(score>0 && score<100) || !document.querySelector('#q-verdict').textContent.includes('品质')) throw Error('Missing quality prediction');
-    const qcut = document.querySelector('#q-threshold');
-    qcut.value = '0'; qcut.dispatchEvent(new Event('input', {bubbles:true}));
-    if (document.querySelector('#q-verdict').textContent !== '推断品质差') throw Error('Quality threshold did not change the verdict');
-    document.querySelector('#q-reset').click();
-    output.push(['quality',score,document.querySelector('#q-sweetness').textContent,document.querySelector('#q-crunchiness').textContent]);
-    document.querySelector('#inspect-tab').click();
-    for (const [sample, expected] of [['fresh','未见明显腐烂'],['rot','疑似烂果'],['bruise','未见明显腐烂'],['rolling','未见明显腐烂']]) {
-        document.querySelector('[data-sample="'+sample+'"]').click();
-        await pause(250);
-        for (let i = 0; i < 500 && document.querySelector('#run').disabled; ++i) await pause(100);
-        const verdict=document.querySelector('#verdict').textContent;
-        if (verdict !== expected || document.querySelector('#numbers').hidden)
-            throw new Error(sample+' '+verdict+' '+document.querySelector('#message').textContent);
-        output.push([sample,verdict,document.querySelector('#risk-value').textContent]);
+    for (const [key,state] of [['fresh','good'],['rot','bad'],['bruise','review'],['healthy-turn','good'],['rolling','review']]) {
+        el('[data-q-example="'+key+'"]').click();
+        await waitFor(()=>el('#q-result').dataset.state===state && !el('#q-visual').hidden, key+' quality result incorrect');
+        if (key==='rot' && !el('#q-verdict').textContent.includes('疑似腐烂')) throw Error('Rot evidence missing');
+        if (key==='fresh') {
+            adjust(el('#q-threshold'),0);
+            if (el('#q-result').dataset.state!=='bad') throw Error('Quality threshold not applied');
+            el('#q-reset').click();
+        }
+        if (['healthy-turn','rolling'].includes(key)) {
+            const frames=[...document.querySelectorAll('#q-frame-scores tr')];
+            if(frames.length!==8 || !(parseFloat(frames[7].cells[1].textContent)>parseFloat(frames[0].cells[1].textContent))) throw Error('Whole video evidence missing');
+        }
+        output.push([key,el('#q-verdict').textContent,el('#q-rot-score').textContent,el('#q-defect-score').textContent]);
     }
-    if (document.querySelectorAll('#frame-scores tr').length !== 8) throw Error('Missing eight-frame breakdown');
-    document.querySelector('#report-tab').click();
-    const cutoff = document.querySelector('#report-threshold');
-    cutoff.value = '0';
-    cutoff.dispatchEvent(new Event('input', {bubbles:true}));
-    if (document.querySelector('#fp').textContent !== '627') throw Error('ROC threshold not applied');
-    document.querySelector('#report-reset').click();
-    document.querySelector('#original-report-tab').click();
-    for (let i=0;i<250 && !document.querySelector('#original-report').textContent.includes('RBF');i++) await pause(100);
-    if (!document.querySelector('#original-report').textContent.includes('RBF')) throw Error('Missing source models');
     return JSON.stringify(output);
 })()
