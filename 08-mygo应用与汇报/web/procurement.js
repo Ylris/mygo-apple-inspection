@@ -26,18 +26,12 @@ export async function inspectAppearance(item, progress) {
   }
 }
 
-// Separate consequences so changing the table cutoff never removes a visual referral.
-export function purchasingVerdict(item, table, cutoff, rules) {
-  if (item?.error) return {state:'review',title:'需复检 · 取证不足',reason:item.error};
-  const visual=item?.visual;
-  if (!visual) return {state:'working',title:'正在检查果面',reason:item?.progress || '正在分析当前素材。'};
-  const rotLimit=rules.rot, defectLimit=item.video?rules.videoDefect:rules.photoDefect;
-  if (visual.rot>=rotLimit) return {state:'bad',title:'品质差 · 疑似腐烂',
-    reason:'腐烂风险达到 '+(100*rotLimit).toFixed(1)+' 分，建议剔出复检。'};
-  if (visual.defect>=defectLimit) return {state:'review',title:'需复检 · 可见外观缺陷',
-    reason:'一般外观缺陷分达到 '+(100*defectLimit).toFixed(1)+' 分，建议核对碰伤、疮痂等果面异常。'};
-  if (!table) return {state:'review',title:'需复检 · 果面测量不足',reason:'请检查机位标定，或在均匀背景下重新拍摄一颗清晰的苹果。'};
-  if (table.qualityScore>=cutoff) return {state:'bad',title:'推断品质差',
-    reason:'表格 Bad 分达到当前品质阈值，建议人工复核品质。'};
-  return {state:'good',title:'初筛通过',reason:'当前素材的可见异常分与表格 Bad 分均低于对应阈值。'};
+// Only the deployed quality risk and the shared cutoff decide complete observations.
+export function purchasingVerdict(item,risk,cutoff,rules) {
+  if(item?.error)return {state:'review',title:'需复检 · 取证不足',reason:item.error};
+  if(!item?.visual)return {state:'working',title:'正在检查果面',reason:item?.progress || '正在分析当前素材。'};
+  if(!Number.isFinite(risk))return {state:'review',title:'需复检 · 取证不足',reason:'有效果面数据不足，请重新拍摄。'};
+  if(risk<cutoff)return {state:'good',title:'初筛通过',reason:'品质风险低于当前送检阈值。'};
+  if(item.visual.rot>=rules.rot)return {state:'bad',title:'品质差 · 疑似腐烂',reason:'品质风险已达到送检阈值，果面有明显腐烂迹象，建议剔出复检。'};
+  return {state:'review',title:'需复检 · 品质风险过线',reason:'品质风险已达到送检阈值，建议人工核对果面异常。'};
 }

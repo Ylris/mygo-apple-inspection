@@ -1,10 +1,9 @@
 import {operatingPoints, costUnits, costText, recommend} from './operating-points.js';
 
-const labels = { Size: '大小', Weight: '重量', Sweetness: '甜度', Crunchiness: '脆度', Juiciness: '多汁程度', Ripeness: '成熟度', Acidity: '酸度' };
+import {loadSettings, observeSettings, setSettings} from './quality-settings.js';
+import {mountTableReference} from './table-reference.js';
 const colors = ['#34748a', '#7744a6', '#a74532'];
 const patterns = ['', '9 4', '3 3'];
-const pageSize = 10;
-const truth = value => value ? 'Bad' : 'Good';
 const digits = (value, n = 4) => Number(value).toFixed(n);
 const svgNS = 'http://www.w3.org/2000/svg';
 
@@ -27,8 +26,8 @@ function buildChart(svg, data, curves) {
     add('text', {x:51, y:y(tick)+4, 'text-anchor':'end'}, (tick * 100) + '%');
   }
   add('line', {x1:x(0), y1:y(0), x2:x(1), y2:y(1), stroke:'#aba4b5','stroke-dasharray':'4 4'});
-  add('text', {x:59,y:16}, 'Bad 检出率');
-  add('text', {x:234,y:283,'text-anchor':'middle'}, 'Good 误报率');
+  add('text', {x:59,y:16}, '缺陷检出率');
+  add('text', {x:234,y:283,'text-anchor':'middle'}, '正常果面误报率');
   data.models.forEach((model, i) => {
     const curve = curves[i].map(p => [p.fp / (p.fp + p.tn), p.tp / (p.tp + p.fn)]);
     add('path', {d:curve.map(([f,t], j) => (j?'L':'M')+x(f).toFixed(3)+' '+y(t).toFixed(3)).join(' '),
@@ -44,14 +43,14 @@ function buildChart(svg, data, curves) {
 
 const markup = `
   <div class="intro"><h1>模型与阈值</h1>
-    <p>先用 3,200 条训练记录的折外分数选择模型与阈值，再用 800 条留出记录复核。可逐颗查看 Apple Quality 表格样本被判为 Good 还是 Bad。</p></div>
+    <p>使用有标签的苹果照片比较三种图像品质模型。这里选定的模型和品质风险阈值会直接用于「品质检查」的照片和滚动视频。</p></div>
   <article class="om-panel om-strategy">
     <h2>按采购目标选择阈值</h2>
     <div class="om-controls om-strategy-controls">
       <label>选择策略<select data-role="strategy"><option value="fpr">限制好果误报率</option><option value="cost">降低错分总代价</option></select></label>
-      <label data-role="limit-field">Good 误报率上限（%）<input type="number" data-role="fpr-limit" min="0" max="100" step="any" value="10" required></label>
-      <label data-role="fn-field" hidden>漏掉一颗 Bad 的代价<input type="number" data-role="cost-fn" min="0" step="any" value="3" required></label>
-      <label data-role="fp-field" hidden>误拦一颗 Good 的代价<input type="number" data-role="cost-fp" min="0" step="any" value="1" required></label>
+      <label data-role="limit-field">正常果面误报率上限（%）<input type="number" data-role="fpr-limit" min="0" max="100" step="any" value="10" required></label>
+      <label data-role="fn-field" hidden>漏掉一例缺陷的代价<input type="number" data-role="cost-fn" min="0" step="any" value="3" required></label>
+      <label data-role="fp-field" hidden>误拦一例正常的代价<input type="number" data-role="cost-fp" min="0" step="any" value="1" required></label>
     </div>
     <p class="om-note" data-role="strategy-rule"></p>
     <p class="om-error" data-role="strategy-error" role="alert" hidden></p>
@@ -61,54 +60,39 @@ const markup = `
     </div>
     <span class="om-sr" role="status" data-role="applied"></span>
     <details class="om-comparison"><summary>比较三种模型的候选阈值</summary>
-      <table class="om-table om-candidates"><thead><tr><th scope="col">模型与阈值</th><th scope="col">训练折外 · 3,200 条</th><th scope="col">留出复核 · 800 条</th></tr></thead>
+      <table class="om-table om-candidates"><thead><tr><th scope="col">模型与阈值</th><th scope="col">选择阈值 · 验证照片</th><th scope="col">固定阈值 · 测试照片</th></tr></thead>
         <tbody data-role="candidates"></tbody></table>
-    <p class="om-note om-method">每条训练记录的分数由未见过该记录的模型给出。遍历折外分数选择模型与阈值，同分样本一同判定。随后将阈值固定，在 800 条留出记录上复核实际表现。代价相同时先选检出更多、再选误报更少的方案，两者仍相同则按表格模型顺序推荐。两种逻辑回归使用 Bad 概率，SVM 使用判别分数。</p>
+    <p class="om-note om-method">遍历验证集所有可达到的阈值，同分照片一同进入阳性组。代价相同先选检出更多、再选误报更少的方案，仍相同则按模型显示顺序。选定后用独立留出照片复核。</p>
     </details>
   </article>
   <div class="om-grid">
     <article class="om-panel">
       <h2>设置判定条件</h2>
       <div class="om-controls"><label>选择模型<select data-role="model"></select></label>
-        <label>判坏阈值<input data-role="cut" type="number" aria-label="阈值数值"></label></div>
-      <label class="om-slider">调整阈值<input data-role="slider" type="range" aria-label="调整模型阈值"></label>
+        <label>判坏阈值（分）<input data-role="cut" type="number" aria-label="阈值数值"></label></div>
+      <label class="om-slider">调整阈值（分）<input data-role="slider" type="range" aria-label="调整模型阈值"></label>
       <div class="om-range"><span data-role="range"></span><button type="button" data-role="reset">恢复该模型默认值</button></div>
-      <h3>查看样本判定</h3>
-      <form class="om-search" data-role="lookup"><label>按 A_id 查找<input type="search" inputmode="numeric" pattern="[0-9]+" placeholder="输入样本编号" required data-role="query"></label>
-        <button type="submit">查找</button></form>
-      <div data-role="error" class="om-error" role="status"></div>
-      <div class="om-sample-nav"><button type="button" data-role="back" aria-label="上一条测试样本">上一条</button><span data-role="index"></span><button type="button" data-role="next" aria-label="下一条测试样本">下一条</button></div>
-      <p class="om-current" data-role="current" aria-live="polite"></p>
-      <table class="om-table om-score"><caption>当前样本的分数与判定</caption><thead><tr><th scope="col">模型</th><th scope="col">原始分数</th><th scope="col">判定</th></tr></thead><tbody data-role="scores"></tbody></table>
-      <p class="om-note">分数达到阈值即判为 Bad。两种逻辑回归给出模型估计的 Bad 概率。RBF-SVM 显示带符号的判别分数，默认分界为 0。三个分数均随判坏倾向升高。</p>
-      <details class="om-details" open><summary>样本的七项品质指标</summary><dl data-role="features" class="om-features"></dl><p class="om-note">表中为缩放后的特征值。</p></details>
+      <p class="om-policy" data-role="policy-summary"></p>
+      <button type="button" class="om-to-quality" data-role="inspect">用此设置检查苹果</button>
+      <p class="om-note">品质风险达到阈值就送检。照片取该图的风险，滚动视频分别取八个视角中的腐烂峰值和缺陷峰值，结合第 5 段辅助估值，经视频校正后计算一次整果风险。三个模型均输出 0–100 风险指数。SVM 用单调映射显示判别分。图中的 ROC 和 AUC 按照片评估。视频的取景、抽帧和多视角汇总会影响整果表现。</p>
     </article>
     <article class="om-panel"><h2 data-role="roc-heading" tabindex="-1">三模型 ROC 对比</h2>
       <svg class="om-chart" data-role="plot" viewBox="0 0 435 290" role="img" aria-label="三种模型的 ROC 曲线与当前操作点"></svg>
       <div class="om-legend" data-role="legend"></div>
       <p class="om-operating" data-role="operating"></p>
-      <table class="om-table"><caption>当前模型在全部测试样本上的混淆矩阵</caption><thead><tr><th>样本标签</th><th scope="col">判为 Bad</th><th scope="col">判为 Good</th></tr></thead>
-        <tbody><tr><th scope="row">Bad</th><td data-role="tp"></td><td data-role="fn"></td></tr><tr><th scope="row">Good</th><td data-role="fp"></td><td data-role="tn"></td></tr></tbody></table>
+      <table class="om-table"><caption>当前模型在全部测试样本上的混淆矩阵</caption><thead><tr><th>样本标签</th><th scope="col">送检</th><th scope="col">通过</th></tr></thead>
+        <tbody><tr><th scope="row">有缺陷</th><td data-role="tp"></td><td data-role="fn"></td></tr><tr><th scope="row">正常</th><td data-role="fp"></td><td data-role="tn"></td></tr></tbody></table>
     </article>
   </div>
-  <details class="om-panel om-list" open><summary>全部留出记录</summary>
-    <p class="om-note">按 A_id 排序。选择编号可在上方查看该条原始特征与判定。</p>
-    <div class="om-list-scroll"><table class="om-table"><caption class="om-sr">三模型逐条测试分数</caption><thead><tr><th>A_id</th><th>标签</th><th>线性 LR</th><th>二次 LR</th><th>SVM</th></tr></thead><tbody data-role="records"></tbody></table></div>
-    <div class="om-pages"><button type="button" data-role="prev-page">上一页</button><label>第 <select data-role="page" aria-label="测试记录页码"></select> 页</label><span data-role="page-count"></span><button type="button" data-role="next-page">下一页</button></div>
-  </details>
-  <p class="om-source">数据来自 Apple Quality。测试集包含 399 条 Bad、401 条 Good。</p>`;
+  <details data-role="reference" class="om-panel om-list"><summary>首次汇报参考 · 三个表格模型与 800 条品质记录</summary></details>
+  <p class="om-source" data-role="source"></p>`;
 
 export async function mountOriginal(container) {
   if (container.dataset.originalReady === 'yes') return;
   container.classList.add('original-models');
   container.textContent = '正在加载模型和测试样本…';
-  const resource = new URL('./original-models.json', import.meta.url);
-  let response;
   try {
-    response = await fetch(resource);
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const data = await response.json();
-    if (!data.rows?.length || !data.oof?.length || data.models?.length !== 3) throw new Error('数据缺失');
+    const data = await loadSettings();
     initialize(container, data);
     container.dataset.originalReady = 'yes';
   } catch (error) {
@@ -123,36 +107,20 @@ export async function mountOriginal(container) {
 function initialize(container, data) {
   container.innerHTML = markup;
   const fields = Object.fromEntries([...container.querySelectorAll('[data-role]')].map(el => [el.dataset.role, el]));
-  const rows = data.rows;
-  const cutoffs = data.models.map(m => m.default);
-  const positives = rows.reduce((count, row) => count + row.label, 0);
-  const lastPage = Math.ceil(rows.length / pageSize) - 1;
-  let selected = 0, active = 0, page = 0;
-  function modelRange(records, model, index) {
-    const scores = records.map(row => row.scores[index]);
-    const max = Math.max(...scores);
-    if (model.key === 'SVM') return [Math.floor(Math.min(...scores)) - 1, Math.ceil(max) + 1];
-    return [0, max < 1 ? 1 : 1 + Number.EPSILON];
-  }
-  const trainingRanges = data.models.map((m, i) => modelRange(data.oof, m, i));
-  const ranges = data.models.map((m, i) => {
-    const [min, max] = modelRange(rows, m, i);
-    return [Math.min(min, trainingRanges[i][0]), Math.max(max, trainingRanges[i][1])];
-  });
-  const trainingPoints = data.models.map((m, i) => operatingPoints(data.oof, i, trainingRanges[i]));
-  const testPoints = data.models.map((m, i) => operatingPoints(rows, i, ranges[i]));
+  const rows = data.test;
+  const positives = rows.reduce((n, row) => n + row.label, 0);
+  const trainingPoints = data.models.map((m,i)=>operatingPoints(data.validation,i,[0,100]));
+  const testPoints = data.models.map((m,i)=>operatingPoints(rows,i,[0,100]));
+  let active, cutoff;
   const moveDot = buildChart(fields.plot, data, testPoints);
   let recommendation;
   data.models.forEach((m, i) => {
-    fields.model.add(new Option(m.name, String(i)));
+    fields.model.add(new Option(m.name, m.id));
     const item = document.createElement('span');
     const swatch = document.createElement('i'); swatch.style.borderColor = colors[i];
     if (i > 0) swatch.style.borderTopStyle = i===1?'dashed':'dotted';
     item.append(swatch, m.name + ' · AUC ' + digits(m.auc)); fields.legend.append(item);
   });
-  for (let i = 0; i <= lastPage; i++) fields.page.add(new Option(String(i+1),String(i+1)));
-  fields['page-count'].textContent = '共 '+(lastPage+1)+' 页';
-
   function fillRow(tbody, values, firstIsHeader=true) {
     const tr = document.createElement('tr');
     values.forEach((value, i) => {
@@ -164,40 +132,6 @@ function initialize(container, data) {
     tbody.append(tr); return tr;
   }
 
-  function showSample() {
-    const row = rows[selected];
-    fields.index.textContent = (selected+1)+' / '+rows.length;
-    fields.back.disabled=selected===0; fields.next.disabled=selected===rows.length-1;
-    fields.current.textContent='A_id '+row.id+'　样本标签 '+truth(row.label);
-    fields.scores.replaceChildren();
-    data.models.forEach((m,i)=>{
-      const tr=fillRow(fields.scores,[m.name, digits(row.scores[i]), truth(Number(row.scores[i]>=cutoffs[i]))]);
-      if (i===active) tr.classList.add('om-active');
-    });
-    fields.features.replaceChildren();
-    data.features.forEach((name,i)=>{
-      const div=document.createElement('div'), term=document.createElement('dt'), value=document.createElement('dd');
-      term.textContent=labels[name]; term.title=name; value.textContent=String(row.features[i]);
-      div.append(term,value); fields.features.append(div);
-    });
-  }
-  function showPage() {
-    fields.records.replaceChildren(); fields.page.value=String(page+1);
-    fields['prev-page'].disabled=page===0; fields['next-page'].disabled=page===lastPage;
-    rows.slice(page*pageSize,(page+1)*pageSize).forEach((row,i)=>{
-      const button=document.createElement('button');button.type='button';button.textContent=String(row.id);
-      button.setAttribute('aria-label','查看 A_id '+row.id);
-      const current=page*pageSize+i===selected;
-      button.setAttribute('aria-pressed',String(current));
-      button.addEventListener('click',()=>{ select(page*pageSize+i); fields.current.setAttribute('tabindex','-1'); fields.current.focus(); });
-      const tr=fillRow(fields.records,[button,truth(row.label),...row.scores.map(s=>digits(s))]);
-      if (current) tr.classList.add('om-active');
-    });
-  }
-  function select(i) {
-    selected=i;page=Math.floor(i/pageSize);fields.error.textContent='';
-    showSample();showPage();
-  }
   function testCounts(model, cut) {
     const counts = {tp: 0, tn: 0, fp: 0, fn: 0};
     for (const row of rows) {
@@ -207,30 +141,26 @@ function initialize(container, data) {
     return counts;
   }
   function updateMetrics() {
-    const counts = testCounts(active, cutoffs[active]);
+    const counts = testCounts(active, cutoff);
     for(const [key,value]of Object.entries(counts))fields[key].textContent=String(value);
     const fpr=counts.fp/(rows.length-positives),tpr=counts.tp/positives;
     moveDot(active,fpr,tpr);
     fields.operating.textContent='当前操作点　误报率 '+(100*fpr).toFixed(1)+'%　检出率 '+(100*tpr).toFixed(1)+'%';
   }
-  function syncControls(){
-    const [min,max]=ranges[active];
-    for(const el of [fields.slider,fields.cut]) {
-      el.min=String(min);el.max=String(max);el.step='any';el.value=String(cutoffs[active]);
+  function syncControls(policy) {
+    active=data.models.findIndex(m=>m.id===policy.modelKey);
+    cutoff=policy.threshold;
+    fields.model.value=policy.modelKey;
+    for (const el of [fields.slider, fields.cut]) {
+      el.min='0';el.max='100';el.step='any';
+      if(el.valueAsNumber!==cutoff)el.value=String(cutoff);
     }
-    fields.range.textContent=(data.models[active].key==='SVM'?'SVM 判别分数':'模型估计概率')+'　'+min+' 至 '+max;
-    updateMetrics();showSample();showApplyState();
-  }
-  function setCutoff(value,source) {
-    const [min,max]=ranges[active];
-    if (!Number.isFinite(value) || value<min || value>max) return;
-    cutoffs[active]=value;
-    if(source!==fields.cut) fields.cut.value=String(value);
-    if(source!==fields.slider) fields.slider.value=String(value);
-    updateMetrics();showSample();showApplyState();
+    fields.range.textContent='统一品质风险 · 0 至 100 分';
+    fields['policy-summary'].textContent='当前使用'+data.models[active].name+'，品质风险达到 '+cutLabel(cutoff)+' 即送检。';
+    updateMetrics();showApplyState();
   }
   const percent = (n, total) => (100 * n / total).toFixed(2) + '%';
-  const approximate = value => '≈ ' + Number(value.toPrecision(5));
+  const cutLabel = value => (Number(value.toFixed(3)) === value ? value : '≈ ' + value.toFixed(3)) + ' 分';
   function resultCell(point, costs) {
     const cell = document.createElement('div');
     cell.className = 'om-observations';
@@ -255,8 +185,8 @@ function initialize(container, data) {
     const read = role => fields[role].valueAsNumber;
     const limit = read('fpr-limit'), fn = read('cost-fn'), fp = read('cost-fp');
     const rule = byCost
-      ? '累计漏检数 × 漏检代价 + 误报数 × 误报代价，选择折外总代价最低的方案。'
-      : '在折外误报率不超过上限的方案中，优先选检出 Bad 最多的阈值，再选误报最少的阈值。';
+      ? '累计漏检数 × 漏检代价 + 误报数 × 误报代价，选择验证集总代价最低的方案。'
+      : '在验证集误报率不超过上限的方案中，优先选检出缺陷最多的阈值，再选误报最少的阈值。';
     fields['strategy-rule'].textContent = rule;
     const error = byCost
       ? (![fn, fp].every(n => Number.isFinite(n) && n >= 0) || (fn === 0 && fp === 0)
@@ -277,13 +207,6 @@ function initialize(container, data) {
       return;
     }
     const costs = byCost ? costUnits(fn, fp) : null;
-    if (byCost) {
-      // Rescale first so the reference is stable even for large finite unit costs.
-      const largest = Math.max(fn, fp);
-      const reference = (fp / largest) / (fp / largest + fn / largest);
-      fields['strategy-rule'].textContent += ' 在概率已校准时，逻辑回归的理论参考阈值为 C_FP / (C_FP + C_FN) ≈ '
-        + Number(reference.toPrecision(5)) + '。SVM 按自身判别分数寻找最低代价点。';
-    }
     const result = recommend(trainingPoints, {mode, limit, costs});
     recommendation = result.best;
     const evaluations = result.candidates.map(candidate => testCounts(candidate.model, candidate.cut));
@@ -293,12 +216,12 @@ function initialize(container, data) {
       const label = document.createElement('div');
       const name = document.createElement('strong'), cut = document.createElement('span');
       name.textContent = model.name;
-      cut.textContent = '阈值 ' + approximate(candidate.cut);
+      cut.textContent = '阈值 ' + cutLabel(candidate.cut);
       cut.title = '精确阈值 ' + String(candidate.cut);
       label.className = 'om-candidate-label';
       label.append(name, cut);
       const tr = fillRow(fields.candidates, [label, resultCell(candidate, costs), resultCell(test, costs)]);
-      tr.dataset.model = model.key;
+      tr.dataset.model = model.id;
       tr.dataset.cut = candidate.cut;
       tr.dataset.best = String(recommendation === candidate);
       for (const key of ['tp', 'fp', 'fn', 'tn']) {
@@ -312,12 +235,12 @@ function initialize(container, data) {
     }
     const best = recommendation, model = data.models[best.model];
     const test = evaluations[best.model];
-    fields.recommendation.textContent = '推荐 ' + model.name + '　阈值 ' + approximate(best.cut);
+    fields.recommendation.textContent = '推荐 ' + model.name + '　阈值 ' + cutLabel(best.cut);
     fields.recommendation.title = '精确阈值 ' + best.cut;
     fields['recommendation-detail'].textContent = byCost
-      ? '折外总代价 ' + costText(best.cost, costs.decimals) + '（' + data.oof.length + ' 条）。留出总代价 '
+      ? '验证集总代价 ' + costText(best.cost, costs.decimals) + '（' + data.validation.length + ' 条）。留出总代价 '
         + costText(costs.fn * BigInt(test.fn) + costs.fp * BigInt(test.fp), costs.decimals) + '（' + rows.length + ' 条）。'
-      : '折外检出率 ' + percent(best.tp, best.tp + best.fn) + '、误报率 ' + percent(best.fp, best.fp + best.tn)
+      : '验证集检出率 ' + percent(best.tp, best.tp + best.fn) + '、误报率 ' + percent(best.fp, best.fp + best.tn)
         + '。留出检出率 ' + percent(test.tp, test.tp + test.fn) + '、误报率 ' + percent(test.fp, test.fp + test.tn) + '。';
     if (!byCost && 100 * test.fp / (test.fp + test.tn) > limit) {
       fields['limit-warning'].hidden = false;
@@ -337,36 +260,35 @@ function initialize(container, data) {
     showApplyState();
   }
   function showApplyState() {
-    const applied = recommendation && active === recommendation.model && cutoffs[active] === recommendation.cut;
+    const applied = recommendation && active === recommendation.model && cutoff === recommendation.cut;
     fields['apply-recommendation'].textContent = applied ? '已应用推荐模型与阈值' : '应用推荐模型与阈值';
   }
   fields.strategy.addEventListener('change', refreshStrategy);
   for (const role of ['fpr-limit', 'cost-fn', 'cost-fp']) fields[role].addEventListener('input', refreshStrategy);
   fields['apply-recommendation'].addEventListener('click', () => {
     if (!recommendation) return;
-    active = recommendation.model;
-    fields.model.value = String(active);
-    cutoffs[active] = recommendation.cut;
-    syncControls();
+    setSettings(data.models[recommendation.model].id,recommendation.cut);
     fields['roc-heading'].focus({preventScroll: true});
     fields['roc-heading'].scrollIntoView({block: 'start'});
-    fields.applied.textContent = '推荐已应用。下方样本判定、留出集混淆矩阵和 ROC 操作点已更新。';
+    fields.applied.textContent = '推荐已应用。下方品质检查、留出集混淆矩阵和 ROC 操作点已更新。';
   });
-  fields.lookup.addEventListener('submit',e=>{
-    e.preventDefault();const value=fields.query.value.trim();const id=Number(value);
-    const i=rows.findIndex(r=>r.id===id);
-    if (!/^\d+$/.test(value)||i<0) {fields.error.textContent='该 A_id 不在本次 800 条留出记录中。';return;}
-    select(i);
-  });
-  fields.back.addEventListener('click',()=>select(Math.max(0,selected-1)));
-  fields.next.addEventListener('click',()=>select(Math.min(rows.length-1,selected+1)));
-  fields['prev-page'].addEventListener('click',()=>{page=Math.max(0,page-1);showPage()});
-  fields['next-page'].addEventListener('click',()=>{page=Math.min(lastPage,page+1);showPage()});
-  fields.page.addEventListener('change',()=>{page=Number(fields.page.value)-1;showPage()});
-  fields.model.addEventListener('change',()=>{active=Number(fields.model.value);syncControls()});
-  fields.slider.addEventListener('input',()=>setCutoff(fields.slider.valueAsNumber,fields.slider));
-  fields.cut.addEventListener('input',()=>{if (fields.cut.validity.valid) setCutoff(fields.cut.valueAsNumber,fields.cut)});
-  fields.cut.addEventListener('change',()=>{fields.cut.value=String(cutoffs[active])});
-  fields.reset.addEventListener('click',()=>{cutoffs[active]=data.models[active].default;syncControls()});
-  showPage();syncControls();refreshStrategy();
+  fields.model.onchange=()=>{
+    const model=data.models.find(m=>m.id===fields.model.value);
+    setSettings(model.id,model.defaultThreshold);
+  };
+  fields.slider.oninput=()=>setSettings(data.models[active].id,fields.slider.valueAsNumber);
+  fields.cut.oninput=()=>{if(fields.cut.validity.valid)setSettings(data.models[active].id,fields.cut.valueAsNumber);};
+  fields.cut.onchange=()=>{fields.cut.value=String(cutoff);};
+  fields.reset.onclick=()=>setSettings(data.models[active].id,data.models[active].defaultThreshold);
+  fields.inspect.onclick=()=>{document.getElementById('quality-tab').click();window.scrollTo(0,0);};
+  const reference=fields.reference;
+  let refLoaded=false;
+  reference.ontoggle=async()=>{
+    if(!reference.open||refLoaded)return;
+    refLoaded=true;
+    try {await mountTableReference(reference);}
+    catch {refLoaded=false;reference.querySelector('[role=status]')?.remove();const note=document.createElement('p');note.setAttribute('role','status');note.textContent='表格未能载入，可收起后重试。';reference.append(note);}
+  };
+  fields.source.textContent='训练集 '+data.counts.train+' 张，验证集 '+data.validation.length+' 张，独立留出 '+rows.length+' 张，其中 '+positives+' 张有可见缺陷、'+(rows.length-positives)+' 张正常。阳性标签包括腐烂、碰伤和疮痂。测试集中的正常图像来自同一视觉序列。';
+  observeSettings(syncControls);refreshStrategy();
 }

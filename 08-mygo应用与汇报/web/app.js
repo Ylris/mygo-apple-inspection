@@ -1,4 +1,4 @@
-// Each page has its own inputs, model and thresholds; switching retains local edits.
+// Switching tabs retains each source and the shared inspection policy.
 const pages = {
   'original-report': async container => (await import('./original.js')).mountOriginal(container),
   quality: async container => (await import('./quality.js')).mountQuality(container),

@@ -8,10 +8,11 @@
     "ssc": "14.30 °Brix",
     "sweetness": "-0.34 分",
     "crunchiness": "1.16 分",
-    "score": "2.93",
+    "table-score": "2.93 / 100",
+    "score": "91.55",
     "rot-score": "4.32 / 100",
     "defect-score": "89.09 / 100",
-    "verdict": "需复检 · 可见外观缺陷"
+    "verdict": "需复检 · 品质风险过线"
   },
   "built_in_samples": {
     "fresh": {
@@ -21,7 +22,8 @@
       "ssc": "色度超出参考范围",
       "sweetness": "-1.71 分",
       "crunchiness": "1.27 分",
-      "score": "5.37",
+      "table-score": "5.37 / 100",
+      "score": "0.70",
       "rot-score": "0.01 / 100",
       "defect-score": "0.13 / 100",
       "verdict": "初筛通过"
@@ -33,10 +35,11 @@
       "ssc": "14.30 °Brix",
       "sweetness": "-0.34 分",
       "crunchiness": "1.16 分",
-      "score": "2.93",
+      "table-score": "2.93 / 100",
+      "score": "91.55",
       "rot-score": "4.32 / 100",
       "defect-score": "89.09 / 100",
-      "verdict": "需复检 · 可见外观缺陷"
+      "verdict": "需复检 · 品质风险过线"
     },
     "rot": {
       "width": "234 px",
@@ -45,7 +48,8 @@
       "ssc": "色度超出参考范围",
       "sweetness": "-2.08 分",
       "crunchiness": "0.92 分",
-      "score": "14.33",
+      "table-score": "14.33 / 100",
+      "score": "99.49",
       "rot-score": "99.59 / 100",
       "defect-score": "99.92 / 100",
       "verdict": "品质差 · 疑似腐烂"
@@ -57,10 +61,11 @@
       "ssc": "色度超出参考范围",
       "sweetness": "-2.07 分",
       "crunchiness": "0.97 分",
-      "score": "10.49",
+      "table-score": "10.49 / 100",
+      "score": "52.82",
       "rot-score": "0.04 / 100",
       "defect-score": "58.31 / 100",
-      "verdict": "需复检 · 可见外观缺陷"
+      "verdict": "需复检 · 品质风险过线"
     },
     "scab": {
       "width": "256 px",
@@ -69,10 +74,11 @@
       "ssc": "色度超出参考范围",
       "sweetness": "-1.71 分",
       "crunchiness": "1.27 分",
-      "score": "5.37",
+      "table-score": "5.37 / 100",
+      "score": "96.56",
       "rot-score": "0.05 / 100",
       "defect-score": "100.00 / 100",
-      "verdict": "需复检 · 可见外观缺陷"
+      "verdict": "需复检 · 品质风险过线"
     },
     "rolling": {
       "width": "450 px",
@@ -81,10 +87,11 @@
       "ssc": "色度超出参考范围",
       "sweetness": "-2.05 分",
       "crunchiness": "0.99 分",
-      "score": "9.76",
+      "table-score": "9.76 / 100",
+      "score": "56.69",
       "rot-score": "7.09 / 100",
       "defect-score": "96.88 / 100",
-      "verdict": "需复检 · 可见外观缺陷",
+      "verdict": "需复检 · 品质风险过线",
       "representative": "甜脆取样取全片第 5 段的清晰帧，位于 2.83 秒。",
       "rot_peak_time": "腐烂最高分 7.09 / 100，位于 0.83 秒",
       "defect_peak_time": "缺陷最高分 96.88 / 100，位于 3.50 秒"
@@ -96,7 +103,8 @@
       "ssc": "色度超出参考范围",
       "sweetness": "-2.08 分",
       "crunchiness": "0.92 分",
-      "score": "14.33",
+      "table-score": "14.33 / 100",
+      "score": "2.75",
       "rot-score": "2.60 / 100",
       "defect-score": "73.20 / 100",
       "verdict": "初筛通过",
@@ -111,10 +119,11 @@
       "ssc": "色度超出参考范围",
       "sweetness": "-1.71 分",
       "crunchiness": "1.27 分",
-      "score": "5.37",
+      "table-score": "5.37 / 100",
+      "score": "98.77",
       "rot-score": "67.90 / 100",
       "defect-score": "100.00 / 100",
-      "verdict": "需复检 · 可见外观缺陷",
+      "verdict": "需复检 · 品质风险过线",
       "representative": "甜脆取样取全片第 5 段的清晰帧，位于 2.83 秒。",
       "rot_peak_time": "腐烂最高分 67.90 / 100，位于 3.50 秒",
       "defect_peak_time": "缺陷最高分 100.00 / 100，位于 2.17 秒"

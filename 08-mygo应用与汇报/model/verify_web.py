@@ -21,49 +21,38 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def verify_quality(page):
-    """Check the public entry points, including visual referrals at either table cutoff."""
+    """Verify the installed app uses one selected model and cutoff on both pages."""
     expect(page.locator("nav button")).to_have_count(2)
-    expect(page.locator("#original-report-tab")).to_have_text("模型与阈值")
-    expect(page.locator("#original-report-tab")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("[data-role=scores] tr")).to_have_count(3)
+    expect(page.locator("[data-role=model] option")).to_have_count(3)
+    page.evaluate((MODEL.parent/"desktop/verify-macos.js").read_text())
     page.locator("#quality-tab").click()
-    expected = {
-        "fresh": "初筛通过", "golden": "需复检 · 可见外观缺陷", "rot": "品质差 · 疑似腐烂",
-        "bruise": "需复检 · 可见外观缺陷", "scab": "需复检 · 可见外观缺陷",
-        "rolling": "需复检 · 可见外观缺陷", "healthy-turn": "初筛通过", "damaged-turn": "需复检 · 可见外观缺陷",
-    }
     records = {}
-    for key, verdict in expected.items():
+    for key in ("fresh","golden","rot","bruise","scab","rolling","healthy-turn","damaged-turn"):
         page.locator(f"[data-q-example={key}]").click()
         expect(page.locator("#q-visual")).to_be_visible(timeout=90000)
-        expect(page.locator("#q-verdict")).to_have_text(verdict)
+        raw = float(page.locator("#q-score").get_attribute("data-raw"))
+        cutoff = float(page.locator("#q-threshold").input_value())
         record = {field:page.locator("#q-" + field).text_content()
-                  for field in ("width","fraction","lab","ssc","sweetness","crunchiness",
+                  for field in ("width","fraction","lab","ssc","sweetness","crunchiness","table-score",
                                 "score","rot-score","defect-score","verdict")}
+        assert (page.locator("#q-result").get_attribute("data-state") == "good") == (raw < cutoff)
         if key in ("rolling", "healthy-turn", "damaged-turn"):
             expect(page.locator("#q-frame-scores tr")).to_have_count(8)
             record["representative"] = page.locator("#q-representative").text_content()
             record["rot_peak_time"] = page.locator("#q-rot-time").text_content()
             record["defect_peak_time"] = page.locator("#q-defect-time").text_content()
         if key=="golden":
-            expect(page.locator("#q-method")).to_contain_text("采用颜色估 SSC")
             page.locator("#q-use-color").uncheck()
             expect(page.locator("#q-method")).to_contain_text("仅用大小")
             page.locator("#q-use-color").check()
             expect(page.locator("#q-score")).to_have_text(record["score"])
-        page.locator("#q-threshold").focus()
-        page.keyboard.press("Home")
-        expect(page.locator("#q-verdict")).to_have_text("推断品质差" if verdict=="初筛通过" else verdict)
-        page.keyboard.press("End")
-        expect(page.locator("#q-verdict")).to_have_text(verdict)
-        page.locator("#q-reset").click()
         records[key] = record
     # Upload identical pixels with a misleading new name to check that only content decides the result.
     page.locator("#q-file").set_input_files({"name":"normal.jpg", "mimeType":"image/jpeg",
                                              "buffer":(WEB/"examples/rot.jpg").read_bytes()})
-    expect(page.locator("#q-verdict")).to_have_text(expected["rot"],timeout=90000)
+    expect(page.locator("#q-verdict")).to_have_text(records["rot"]["verdict"],timeout=90000)
     page.locator("#q-file").set_input_files(str(WEB/"examples/healthy-turn.mp4"))
-    expect(page.locator("#q-verdict")).to_have_text(expected["healthy-turn"],timeout=90000)
+    expect(page.locator("#q-verdict")).to_have_text(records["healthy-turn"]["verdict"],timeout=90000)
     expect(page.locator("#q-frame-scores tr")).to_have_count(8)
     page.locator("#q-file").set_input_files({"name":"bad-encoding.mp4", "mimeType":"video/mp4",
                                              "buffer":b"not an encoded video"})

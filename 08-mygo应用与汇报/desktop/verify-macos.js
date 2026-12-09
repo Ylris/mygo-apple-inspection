@@ -1,56 +1,50 @@
 (async () => {
     const el = selector => document.querySelector(selector);
-    const waitFor = async (check, message) => {
-        for (let i = 0; i < 900; i++) {
+    async function wait(check, message) {
+        for (let i=0;i<900;i++) {
             if (check()) return;
-            await new Promise(resolve => setTimeout(resolve,100));
+            await new Promise(resolve=>setTimeout(resolve,100));
         }
         throw Error(message);
-    };
-    const adjust = (input, value, event='input') => {
-        input.value = String(value);
-        input.dispatchEvent(new Event(event, {bubbles:true}));
-    };
-    await waitFor(()=>el('[data-role="model"]')?.options.length===3,'Three models failed to load');
-    const tabs = [...document.querySelectorAll('header nav button')].map(button=>button.textContent);
-    if (tabs.join('/')!=='模型与阈值/品质检查' || el('#original-report').hidden) throw Error('Two-page navigation missing');
-    const field = role => el('[data-role="'+role+'"]');
-    await waitFor(()=>field('candidates')?.rows.length===3,'Missing threshold comparison');
-    const applyStrategy = (fp,fn) => {
-        field('apply-recommendation').click();
-        if (field('model').value!=='2' || Number(field('fp').textContent)!==fp ||
-            Number(field('fn').textContent)!==fn) throw Error('The applied threshold disagrees with the held-out counts');
-    };
-    applyStrategy(46,36);
-    adjust(field('strategy'),'cost','change');
-    applyStrategy(82,15);
-    adjust(field('strategy'),'fpr','change');
-    adjust(field('model'),2,'change');
-    adjust(field('slider'),field('slider').min);
-    if (field('fp').textContent!=='401' || field('tp').textContent!=='399') throw Error('SVM threshold not applied');
-    field('reset').click();
-    el('#quality-tab').click();
-    await waitFor(()=>el('[data-q-example="fresh"]') && el('#q-result').dataset.state==='review','Default example failed');
-    if (el('#q-scale, #q-auto, #q-run, #q-image[tabindex]')) throw Error('Unexpected manual fruit selection');
-    const output = [];
-    for (const [key,state] of [['fresh','good'],['rot','bad'],['bruise','review'],['healthy-turn','good'],['rolling','review'],['damaged-turn','review']]) {
-        el('[data-q-example="'+key+'"]').click();
-        await waitFor(()=>el('#q-result').dataset.state===state && !el('#q-visual').hidden, key+' quality result incorrect');
-        for (const id of ['sweetness','crunchiness']) {
-            const score=el('#q-result #q-'+id);
-            if (!score || !Number.isFinite(parseFloat(score.textContent))) throw Error('Missing sensory score in result');
-        }
-        if (key==='rot' && !el('#q-verdict').textContent.includes('疑似腐烂')) throw Error('Rot evidence missing');
-        if (key==='fresh') {
-            adjust(el('#q-threshold'),0);
-            if (el('#q-result').dataset.state!=='bad') throw Error('Quality threshold not applied');
-            el('#q-reset').click();
-        }
-        if (['healthy-turn','rolling','damaged-turn'].includes(key)) {
-            const frames=[...document.querySelectorAll('#q-frame-scores tr')];
-            if(frames.length!==8 || !(parseFloat(frames[7].cells[1].textContent)>parseFloat(frames[0].cells[1].textContent))) throw Error('Whole video evidence missing');
-        }
-        output.push([key,el('#q-verdict').textContent,el('#q-rot-score').textContent,el('#q-defect-score').textContent]);
     }
-    return JSON.stringify(output);
+    function set(input,value,event='input') {
+        input.value=String(value);
+        input.dispatchEvent(new Event(event,{bubbles:true}));
+    }
+    const field=role=>el('[data-role="'+role+'"]');
+    const risk=()=>Number(el('#q-score').dataset.raw);
+    const state=()=>el('#q-result').dataset.state;
+    const ready=()=>el('#q-score')?.hasAttribute('data-raw') && !el('#q-visual').hidden;
+    const selected=[];
+    await wait(()=>field('model')?.options.length===3,'Models did not load');
+    for (const mode of ['fpr','cost']) {
+        set(field('strategy'),mode,'change');
+        const best=field('candidates').querySelector('[data-best="true"]');
+        if(!best)throw Error('Missing validation-set recommendation');
+        field('apply-recommendation').click();
+        if(field('model').value!==best.dataset.model || +field('cut').value!==+best.dataset.cut ||
+            +field('fp').textContent!==+best.dataset.testFp)throw Error('Recommendation not reflected in test ROC');
+    }
+    set(field('model'),'linear','change');field('reset').click();
+    el('#quality-tab').click();await wait(ready,'No initial risk');
+    if (el('#q-scale, #q-auto, #q-run') || el('#q-model').value!=='linear' || +el('#q-threshold').value!==+field('cut').value)
+        throw Error('Shared defaults or automatic measurement missing');
+    for (const key of ['fresh','rot','bruise','healthy-turn','rolling','damaged-turn']) {
+        el('[data-q-example="'+key+'"]').click();await wait(ready,key+' incomplete');
+        const atDefault=risk();
+        if(!Number.isFinite(atDefault) || (state()==='good')!==(atDefault<+el('#q-threshold').value))throw Error('Decision and risk disagree');
+        if(key==='fresh' && atDefault>=50 || key==='rot' && (atDefault<50 || !el('#q-verdict').textContent.includes('腐烂')))throw Error('Fresh/rotten regression');
+        for(const id of ['sweetness','crunchiness']) if(!Number.isFinite(parseFloat(el('#q-result #q-'+id).textContent)))throw Error('Missing estimate');
+        if(['healthy-turn','rolling','damaged-turn'].includes(key) && document.querySelectorAll('#q-frame-scores tr').length!==8)throw Error('Video sampling incomplete');
+        selected.push([key,atDefault,el('#q-verdict').textContent]);
+    }
+    el('#original-report-tab').click();set(field('model'),'quadratic','change');set(field('cut'),100);
+    el('#quality-tab').click();
+    if(el('#q-model').value!=='quadratic' || +el('#q-threshold').value!==100 || state()!=='good')throw Error('First page did not regrade the current video');
+    set(el('#q-threshold'),0);
+    if(state()==='good')throw Error('Detection page cutoff ignored');
+    el('#original-report-tab').click();
+    if(+field('cut').value!==0 || +field('fn').textContent!==0)throw Error('Cutoff did not return to first page');
+    set(field('model'),'linear','change');field('reset').click();
+    return JSON.stringify(selected);
 })()

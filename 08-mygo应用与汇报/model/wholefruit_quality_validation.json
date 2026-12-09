@@ -1,0 +1,1052 @@
+[
+  {
+    "id": "f360-apple-11-r0",
+    "split": "val",
+    "label": 0,
+    "rot": 0.012117505073547363,
+    "defect": 0.9269355535507202,
+    "tableRisk": 0.08365842906276937,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 15.325159828750412,
+        "cut": 41.1,
+        "refer": false
+      },
+      {
+        "model": "quadratic",
+        "risk": 9.23743878446655,
+        "cut": 35,
+        "refer": false
+      },
+      {
+        "model": "svm",
+        "risk": 21.42626134669773,
+        "cut": 34.9,
+        "refer": false
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-12-r0",
+    "split": "val",
+    "label": 1,
+    "rot": 0.21003612875938416,
+    "defect": 0.9994781017303467,
+    "tableRisk": 0.143268658098176,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 98.17162363285021,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 94.88049454889575,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 77.60912162049897,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-19-r0",
+    "split": "val",
+    "label": 1,
+    "rot": 0.25818943977355957,
+    "defect": 0.9987630844116211,
+    "tableRisk": 0.31954069593105183,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 99.14569982849338,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 97.63804986095317,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 81.11877876073738,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-20-r0",
+    "split": "val",
+    "label": 1,
+    "rot": 0.9859079122543335,
+    "defect": 0.9994930028915405,
+    "tableRisk": 0.09760100504891486,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 99.3125632055189,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 99.46283155831333,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 73.20896291025595,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-21-r0",
+    "split": "val",
+    "label": 1,
+    "rot": 0.43437308073043823,
+    "defect": 0.9757708311080933,
+    "tableRisk": 0.05902170847492624,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 76.11509448402352,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 63.951336989430274,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 50.662195284427234,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-22-r0",
+    "split": "val",
+    "label": 1,
+    "rot": 0.05418148636817932,
+    "defect": 0.978769063949585,
+    "tableRisk": 0.05902170847492624,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 69.4157751769133,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 60.69524497355832,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 46.307401835769795,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-23-r0",
+    "split": "val",
+    "label": 1,
+    "rot": 0.2735801637172699,
+    "defect": 0.9994299411773682,
+    "tableRisk": 0.19057676293167822,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 98.65178062935279,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 94.76479813844797,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 78.49359274789491,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-5-r0",
+    "split": "val",
+    "label": 0,
+    "rot": 0.006980568170547485,
+    "defect": 0.4885652959346771,
+    "tableRisk": 0.08365842906276937,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 1.1450689563488607,
+        "cut": 41.1,
+        "refer": false
+      },
+      {
+        "model": "quadratic",
+        "risk": 0.8959210276310813,
+        "cut": 35,
+        "refer": false
+      },
+      {
+        "model": "svm",
+        "risk": 16.107027967049554,
+        "cut": 34.9,
+        "refer": false
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-9-r0",
+    "split": "val",
+    "label": 1,
+    "rot": 0.3748270869255066,
+    "defect": 0.9992731809616089,
+    "tableRisk": 0.08365842906276937,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 98.0657396140498,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 95.42399654355604,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 76.03743037812369,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-crimson-snow-1-r0",
+    "split": "val",
+    "label": 0,
+    "rot": 0.010783910751342773,
+    "defect": 0.4906967878341675,
+    "tableRisk": 0.15115198956094514,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 1.5734493808661014,
+        "cut": 41.1,
+        "refer": false
+      },
+      {
+        "model": "quadratic",
+        "risk": 1.6718075453873524,
+        "cut": 35,
+        "refer": false
+      },
+      {
+        "model": "svm",
+        "risk": 19.380272641240758,
+        "cut": 34.9,
+        "refer": false
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-golden-2-r0",
+    "split": "val",
+    "label": 0,
+    "rot": 0.03123977780342102,
+    "defect": 0.9157447814941406,
+    "tableRisk": 0.11233827234505193,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 13.699456650092204,
+        "cut": 41.1,
+        "refer": false
+      },
+      {
+        "model": "quadratic",
+        "risk": 8.021906771971302,
+        "cut": 35,
+        "refer": false
+      },
+      {
+        "model": "svm",
+        "risk": 21.082709128701097,
+        "cut": 34.9,
+        "refer": false
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-golden-3-r0",
+    "split": "val",
+    "label": 0,
+    "rot": 0.031257182359695435,
+    "defect": 0.937686562538147,
+    "tableRisk": 0.07073548103294414,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 19.75157898971191,
+        "cut": 41.1,
+        "refer": false
+      },
+      {
+        "model": "quadratic",
+        "risk": 12.227227479865729,
+        "cut": 35,
+        "refer": false
+      },
+      {
+        "model": "svm",
+        "risk": 23.35088850906691,
+        "cut": 34.9,
+        "refer": false
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-pink-lady-1-r0",
+    "split": "val",
+    "label": 0,
+    "rot": 0.031027168035507202,
+    "defect": 0.74915611743927,
+    "tableRisk": 0.07073548103294414,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 2.152188143857307,
+        "cut": 41.1,
+        "refer": false
+      },
+      {
+        "model": "quadratic",
+        "risk": 1.4895990965946326,
+        "cut": 35,
+        "refer": false
+      },
+      {
+        "model": "svm",
+        "risk": 16.050306529435325,
+        "cut": 34.9,
+        "refer": false
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-10-r0",
+    "split": "test",
+    "label": 1,
+    "rot": 0.07094347476959229,
+    "defect": 0.9687751531600952,
+    "tableRisk": 0.09760100504891486,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 56.68617396734614,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 39.09360601507953,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 37.605745966030135,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-13-r0",
+    "split": "test",
+    "label": 1,
+    "rot": 0.4903467893600464,
+    "defect": 0.9967782497406006,
+    "tableRisk": 0.05902170847492624,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 97.29349435479232,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 94.86521888939717,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 72.71522287564842,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-14-r0",
+    "split": "test",
+    "label": 0,
+    "rot": 0.03668084740638733,
+    "defect": 0.995367169380188,
+    "tableRisk": 0.07073548103294414,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 93.82676182730316,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 93.5127152693208,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 70.32758122779985,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-17-r0",
+    "split": "test",
+    "label": 1,
+    "rot": 0.18477028608322144,
+    "defect": 0.8957312107086182,
+    "tableRisk": 0.11233827234505193,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 11.69226827118776,
+        "cut": 41.1,
+        "refer": false
+      },
+      {
+        "model": "quadratic",
+        "risk": 7.269529727343407,
+        "cut": 35,
+        "refer": false
+      },
+      {
+        "model": "svm",
+        "risk": 21.321904282017943,
+        "cut": 34.9,
+        "refer": false
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-18-r0",
+    "split": "test",
+    "label": 1,
+    "rot": 0.2861108183860779,
+    "defect": 0.9922822713851929,
+    "tableRisk": 0.2295561088996954,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 96.81121224497967,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 89.15680509223264,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 73.75464331537552,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-6-r0",
+    "split": "test",
+    "label": 0,
+    "rot": 0.01852703094482422,
+    "defect": 0.9815908670425415,
+    "tableRisk": 0.12763468479262383,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 79.19673981482414,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 66.76788569759375,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 51.97260075843769,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-7-r0",
+    "split": "test",
+    "label": 1,
+    "rot": 0.06130349636077881,
+    "defect": 0.9989223480224609,
+    "tableRisk": 0.30230150091990765,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 98.78307031571043,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 97.91404472510516,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 81.4609953557378,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-8-r0",
+    "split": "test",
+    "label": 1,
+    "rot": 0.10305255651473999,
+    "defect": 0.9712862968444824,
+    "tableRisk": 0.08365842906276937,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 60.481977372184446,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 43.200864077270374,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 39.483192080251655,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-golden-1-r0",
+    "split": "test",
+    "label": 0,
+    "rot": 0.44808340072631836,
+    "defect": 0.9980961084365845,
+    "tableRisk": 0.09051577327885257,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 97.96382280295116,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 94.67315600162198,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 74.50206731554388,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-red-2-r0",
+    "split": "test",
+    "label": 0,
+    "rot": 0.026019662618637085,
+    "defect": 0.7319562435150146,
+    "tableRisk": 0.143268658098176,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 2.7508267846737047,
+        "cut": 41.1,
+        "refer": false
+      },
+      {
+        "model": "quadratic",
+        "risk": 2.3712896388765365,
+        "cut": 35,
+        "refer": false
+      },
+      {
+        "model": "svm",
+        "risk": 18.74379621401459,
+        "cut": 34.9,
+        "refer": false
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-red-yellow-1-r0",
+    "split": "test",
+    "label": 0,
+    "rot": 0.849108099937439,
+    "defect": 0.9959653615951538,
+    "tableRisk": 0.08365842906276937,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 98.41136762092219,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 98.29094115402165,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 71.94299262526292,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "f360-apple-red-yellow-2-r0",
+    "split": "test",
+    "label": 0,
+    "rot": 0.0037679970264434814,
+    "defect": 0.9231588840484619,
+    "tableRisk": 0.08365842906276937,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 13.856823390586273,
+        "cut": 41.1,
+        "refer": false
+      },
+      {
+        "model": "quadratic",
+        "risk": 8.401182099606682,
+        "cut": 35,
+        "refer": false
+      },
+      {
+        "model": "svm",
+        "risk": 20.87336576934588,
+        "cut": 34.9,
+        "refer": false
+      }
+    ]
+  },
+  {
+    "id": "fn-08df163455",
+    "split": "external",
+    "label": 0,
+    "rot": 0.0019096732139587402,
+    "defect": 0.9986369609832764,
+    "tableRisk": 0.2771835142812993,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 98.43287480720696,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 97.63836412995788,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 80.70762866327873,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "fn-132c0afbdf",
+    "split": "external",
+    "label": 1,
+    "rot": 0.007813692092895508,
+    "defect": 0.996888279914856,
+    "tableRisk": 0.05366261592486213,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 94.41993065269708,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 95.85947006385754,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 72.59910881559819,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "fn-13501ab4b9",
+    "split": "external",
+    "label": 1,
+    "rot": 0.2812233567237854,
+    "defect": 0.9999701380729675,
+    "tableRisk": 0.07073548103294414,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 97.90121308094163,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 96.21663063333251,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 77.11768741167143,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "fn-288e4f6d59",
+    "split": "external",
+    "label": 1,
+    "rot": 0.6789734959602356,
+    "defect": 0.9999995231628418,
+    "tableRisk": 0.05366261592486213,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 98.76698531754651,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 98.19487479435413,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 75.04230381919731,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "fn-3cd022b36f",
+    "split": "external",
+    "label": 1,
+    "rot": 0.0026883482933044434,
+    "defect": 0.9999281764030457,
+    "tableRisk": 0.05366261592486213,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 96.52906579765177,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 97.8802125774664,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 77.18020639766546,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "fn-5fb9affa67",
+    "split": "external",
+    "label": 0,
+    "rot": 0.053039878606796265,
+    "defect": 0.9999977350234985,
+    "tableRisk": 0.24517990782479707,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 98.66747453189969,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 97.26466506711371,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 80.82792852711675,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "fn-6732385c98",
+    "split": "external",
+    "label": 1,
+    "rot": 0.008894145488739014,
+    "defect": 0.9995030164718628,
+    "tableRisk": 0.310876802272417,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 98.85116322727714,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 98.49513793798906,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 81.82726144030363,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "fn-b226827c54",
+    "split": "external",
+    "label": 0,
+    "rot": 0.006024658679962158,
+    "defect": 0.9998490214347839,
+    "tableRisk": 0.05366261592486213,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 96.49954432545502,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 97.81877147153901,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 77.07090078680184,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "fn-d0dc2cc38a",
+    "split": "external",
+    "label": 0,
+    "rot": 5.504488945007324e-05,
+    "defect": 0.9999446272850037,
+    "tableRisk": 0.05366261592486213,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 96.52514698846306,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 97.90534360900901,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 77.19973189118699,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  },
+  {
+    "id": "fn-dc70ae0518",
+    "split": "external",
+    "label": 0,
+    "rot": 0.044524431228637695,
+    "defect": 0.9999910593032837,
+    "tableRisk": 0.05366261592486213,
+    "video": true,
+    "frames": 8,
+    "predictions": [
+      {
+        "model": "linear",
+        "risk": 96.77414933069976,
+        "cut": 41.1,
+        "refer": true
+      },
+      {
+        "model": "quadratic",
+        "risk": 97.64638383897143,
+        "cut": 35,
+        "refer": true
+      },
+      {
+        "model": "svm",
+        "risk": 77.32181022432027,
+        "cut": 34.9,
+        "refer": true
+      }
+    ]
+  }
+]
