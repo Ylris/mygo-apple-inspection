@@ -17,12 +17,24 @@
     const ready=()=>el('#q-score')?.hasAttribute('data-raw') && !el('#q-visual').hidden;
     const selected=[];
     await wait(()=>field('model')?.options.length===3,'Models did not load');
+    const table=field('table-pane'), photos=field('photo-pane');
+    if(table.hidden || !photos.hidden || table.querySelector('circle') ||
+       !['0.8241','0.9441','0.9620'].every(v=>field('table-legend').textContent.includes(v)) ||
+       new Set([...table.querySelectorAll('path')].map(p=>p.getAttribute('d'))).size!==3)
+        throw Error('Original report ROC did not load as the default comparison');
+    const before=[field('model').value,field('cut').value].join('/');
+    field('photo-button').click();
+    if(photos.hidden || !table.hidden || field('legend').textContent.match(/1[.]0000/g)?.length!==3 ||
+       !photos.querySelector('circle') || !field('photo-source').textContent.includes('777'))
+        throw Error('Photo ROC source or working point incorrect');
+    field('table-button').click();
+    if(before!==[field('model').value,field('cut').value].join('/'))throw Error('ROC view changed the active policy');
     for (const mode of ['fpr','cost']) {
         set(field('strategy'),mode,'change');
         const best=field('candidates').querySelector('[data-best="true"]');
         if(!best)throw Error('Missing validation-set recommendation');
         field('apply-recommendation').click();
-        if(field('model').value!==best.dataset.model || +field('cut').value!==+best.dataset.cut ||
+        if(photos.hidden || field('model').value!==best.dataset.model || +field('cut').value!==+best.dataset.cut ||
             +field('fp').textContent!==+best.dataset.testFp)throw Error('Recommendation not reflected in test ROC');
     }
     set(field('model'),'linear','change');field('reset').click();
@@ -41,10 +53,11 @@
     el('#original-report-tab').click();set(field('model'),'quadratic','change');set(field('cut'),100);
     el('#quality-tab').click();
     if(el('#q-model').value!=='quadratic' || +el('#q-threshold').value!==100 || state()!=='good')throw Error('First page did not regrade the current video');
+    field('table-button').click();
     set(el('#q-threshold'),0);
     if(state()==='good')throw Error('Detection page cutoff ignored');
     el('#original-report-tab').click();
-    if(+field('cut').value!==0 || +field('fn').textContent!==0)throw Error('Cutoff did not return to first page');
+    if(photos.hidden || +field('cut').value!==0 || +field('fn').textContent!==0)throw Error('Cutoff did not return to first page');
     set(field('model'),'linear','change');field('reset').click();
     return JSON.stringify(selected);
 })()

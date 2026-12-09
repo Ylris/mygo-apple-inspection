@@ -1,8 +1,17 @@
 // The archived tabular models retain their original score scales and default thresholds.
+let tableData;
+export function loadTableReference() {
+  if (!tableData) {
+    tableData = fetch(new URL('./original-models.json', import.meta.url)).then(response => {
+      if (!response.ok) throw Error('表格样本未载入。');
+      return response.json();
+    }).catch(error => { tableData = undefined; throw error; });
+  }
+  return tableData;
+}
+
 export async function mountTableReference(details) {
-  const response = await fetch(new URL('./original-models.json', import.meta.url));
-  if (!response.ok) throw Error('表格样本未载入。');
-  const {models, rows, features} = await response.json();
+  const {models, rows, features} = await loadTableReference();
   const body = document.createElement('div');
   body.innerHTML = `
     <p class="om-note">首次汇报使用 Apple Quality 的七项表格指标预测 Good / Bad。下列结果按原模型默认阈值复现，适用于这 800 条留出记录。</p>

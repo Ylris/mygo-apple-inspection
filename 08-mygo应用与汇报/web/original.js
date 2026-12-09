@@ -1,7 +1,7 @@
 import {operatingPoints, costUnits, costText, recommend} from './operating-points.js';
 
 import {loadSettings, observeSettings, setSettings} from './quality-settings.js';
-import {mountTableReference} from './table-reference.js';
+import {loadTableReference, mountTableReference} from './table-reference.js';
 const colors = ['#34748a', '#7744a6', '#a74532'];
 const patterns = ['', '9 4', '3 3'];
 const digits = (value, n = 4) => Number(value).toFixed(n);
@@ -14,11 +14,13 @@ function chartElement(name, attrs, text) {
   return el;
 }
 
-function buildChart(svg, data, curves) {
-  const x = fpr => 59 + 350 * fpr;
-  const y = tpr => 242 - 215 * tpr;
+const chartX = fpr => 59 + 350 * fpr;
+const chartY = tpr => 242 - 215 * tpr;
+
+function buildChart(svg, data, curves, xLabel, yLabel) {
+  const x = chartX, y = chartY;
   const add = (name, attrs, text) => svg.appendChild(chartElement(name, attrs, text));
-  add('title', {}, '三个品质模型的测试集 ROC 曲线');
+  add('title', {}, svg.getAttribute('aria-label'));
   for (const tick of [0, .25, .5, .75, 1]) {
     add('line', {x1:x(tick), y1:y(0), x2:x(tick), y2:y(1), stroke:'#e3dfe9'});
     add('line', {x1:x(0), y1:y(tick), x2:x(1), y2:y(tick), stroke:'#e3dfe9'});
@@ -26,24 +28,27 @@ function buildChart(svg, data, curves) {
     add('text', {x:51, y:y(tick)+4, 'text-anchor':'end'}, (tick * 100) + '%');
   }
   add('line', {x1:x(0), y1:y(0), x2:x(1), y2:y(1), stroke:'#aba4b5','stroke-dasharray':'4 4'});
-  add('text', {x:59,y:16}, '缺陷检出率');
-  add('text', {x:234,y:283,'text-anchor':'middle'}, '正常果面误报率');
+  add('text', {x:59,y:16}, yLabel);
+  add('text', {x:234,y:283,'text-anchor':'middle'}, xLabel);
   data.models.forEach((model, i) => {
     const curve = curves[i].map(p => [p.fp / (p.fp + p.tn), p.tp / (p.tp + p.fn)]);
     add('path', {d:curve.map(([f,t], j) => (j?'L':'M')+x(f).toFixed(3)+' '+y(t).toFixed(3)).join(' '),
       fill:'none', stroke:colors[i], 'stroke-width':2.5, 'stroke-dasharray':patterns[i]});
   });
-  const dot = add('circle', {r:6, fill:'#fff', stroke:colors[0], 'stroke-width':3});
+}
+
+function addWorkingPoint(svg, models) {
+  const dot = svg.appendChild(chartElement('circle', {r:6, fill:'#fff', stroke:colors[0], 'stroke-width':3}));
   return (index, fpr, tpr) => {
-    dot.setAttribute('cx', x(fpr)); dot.setAttribute('cy', y(tpr));
+    dot.setAttribute('cx', chartX(fpr)); dot.setAttribute('cy', chartY(tpr));
     dot.setAttribute('stroke', colors[index]);
-    dot.replaceChildren(chartElement('title', {}, data.models[index].name+' 当前操作点'));
+    dot.replaceChildren(chartElement('title', {}, models[index].name+' 当前操作点'));
   };
 }
 
 const markup = `
   <div class="intro"><h1>模型与阈值</h1>
-    <p>使用有标签的苹果照片比较三种图像品质模型。这里选定的模型和品质风险阈值会直接用于「品质检查」的照片和滚动视频。</p></div>
+    <p>ROC 图 可对照首次汇报的表格实验与本次照片实验。这里选定的模型和品质风险阈值会直接用于「品质检查」的照片和滚动视频。</p></div>
   <article class="om-panel om-strategy">
     <h2>按采购目标选择阈值</h2>
     <div class="om-controls om-strategy-controls">
@@ -74,14 +79,26 @@ const markup = `
       <div class="om-range"><span data-role="range"></span><button type="button" data-role="reset">恢复该模型默认值</button></div>
       <p class="om-policy" data-role="policy-summary"></p>
       <button type="button" class="om-to-quality" data-role="inspect">用此设置检查苹果</button>
-      <p class="om-note">品质风险达到阈值就送检。照片取该图的风险，滚动视频分别取八个视角中的腐烂峰值和缺陷峰值，结合第 5 段辅助估值，经视频校正后计算一次整果风险。三个模型均输出 0–100 风险指数。SVM 用单调映射显示判别分。图中的 ROC 和 AUC 按照片评估。视频的取景、抽帧和多视角汇总会影响整果表现。</p>
+      <p class="om-note">品质风险达到阈值就送检。照片取该图的风险，滚动视频分别取八个视角中的腐烂峰值和缺陷峰值，结合第 5 段辅助估值，经视频校正后计算一次整果风险。三个模型均输出 0–100 风险指数。SVM 用单调映射显示判别分。调整判定条件后，可在照片 ROC 上查看当前工作点。视频的取景、抽帧和多视角汇总会影响整果表现。</p>
     </article>
     <article class="om-panel"><h2 data-role="roc-heading" tabindex="-1">三模型 ROC 对比</h2>
+      <div class="om-roc-switch" role="group" aria-label="ROC 数据来源">
+        <button type="button" data-role="table-button" aria-pressed="true" aria-controls="table-roc">原报告 · 表格</button>
+        <button type="button" data-role="photo-button" aria-pressed="false" aria-controls="photo-roc">照片检测</button>
+      </div>
+      <section id="table-roc" data-role="table-pane" aria-label="原报告表格 ROC">
+        <p class="om-note" data-role="table-source"></p>
+        <svg class="om-chart" data-role="table-plot" viewBox="0 0 435 290" role="img" aria-label="首次汇报 Apple Quality 表格模型的 ROC 曲线"></svg>
+        <div class="om-legend" data-role="table-legend"></div>
+        <p class="om-note">每条曲线展示一个模型从严到宽调整阈值时，能检出多少 Bad、会误报多少 Good。下方可查每条记录的原始分数。</p>
+      </section>
+      <section id="photo-roc" data-role="photo-pane" aria-label="照片检测 ROC" hidden>
+      <p class="om-note" data-role="photo-source"></p>
       <svg class="om-chart" data-role="plot" viewBox="0 0 435 290" role="img" aria-label="三种模型的 ROC 曲线与当前操作点"></svg>
       <div class="om-legend" data-role="legend"></div>
       <p class="om-operating" data-role="operating"></p>
-      <table class="om-table"><caption>当前模型在全部测试样本上的混淆矩阵</caption><thead><tr><th>样本标签</th><th scope="col">送检</th><th scope="col">通过</th></tr></thead>
-        <tbody><tr><th scope="row">有缺陷</th><td data-role="tp"></td><td data-role="fn"></td></tr><tr><th scope="row">正常</th><td data-role="fp"></td><td data-role="tn"></td></tr></tbody></table>
+      <table class="om-table"><caption>当前图像模型在留出照片上的混淆矩阵</caption><thead><tr><th>样本标签</th><th scope="col">送检</th><th scope="col">通过</th></tr></thead>
+        <tbody><tr><th scope="row">有缺陷</th><td data-role="tp"></td><td data-role="fn"></td></tr><tr><th scope="row">正常</th><td data-role="fp"></td><td data-role="tn"></td></tr></tbody></table></section>
     </article>
   </div>
   <details data-role="reference" class="om-panel om-list"><summary>首次汇报参考 · 三个表格模型与 800 条品质记录</summary></details>
@@ -92,8 +109,8 @@ export async function mountOriginal(container) {
   container.classList.add('original-models');
   container.textContent = '正在加载模型和测试样本…';
   try {
-    const data = await loadSettings();
-    initialize(container, data);
+    const [data, table] = await Promise.all([loadSettings(), loadTableReference()]);
+    initialize(container, data, table);
     container.dataset.originalReady = 'yes';
   } catch (error) {
     container.textContent = '模型评分未能加载。';
@@ -104,7 +121,7 @@ export async function mountOriginal(container) {
   }
 }
 
-function initialize(container, data) {
+function initialize(container, data, table) {
   container.innerHTML = markup;
   const fields = Object.fromEntries([...container.querySelectorAll('[data-role]')].map(el => [el.dataset.role, el]));
   const rows = data.test;
@@ -112,15 +129,33 @@ function initialize(container, data) {
   const trainingPoints = data.models.map((m,i)=>operatingPoints(data.validation,i,[0,100]));
   const testPoints = data.models.map((m,i)=>operatingPoints(rows,i,[0,100]));
   let active, cutoff;
-  const moveDot = buildChart(fields.plot, data, testPoints);
+  const tableCurves = table.models.map((_, i) => operatingPoints(table.rows, i, [-Infinity, Infinity]));
+  buildChart(fields['table-plot'], table, tableCurves, 'Good 误报率', 'Bad 检出率');
+  buildChart(fields.plot, data, testPoints, '正常果面误报率', '缺陷检出率');
+  const moveDot = addWorkingPoint(fields.plot, data.models);
+  const bad = tableCurves[0][0].fn;
+  fields['table-source'].textContent = `首次汇报 · Apple Quality 七项表格指标。留出 ${table.rows.length} 条，${bad} 条 Bad、${table.rows.length - bad} 条 Good。`;
+  fields['photo-source'].textContent = `照片检测 · 留出 ${rows.length} 张，${positives} 张有可见缺陷、${rows.length - positives} 张正常。三条 ROC 在这批照片上重合；圆点标出当前送检阈值。`;
+  function showRoc(source) {
+    for (const key of ['photo', 'table']) {
+      fields[key + '-pane'].hidden = source !== key;
+      fields[key + '-button'].setAttribute('aria-pressed', String(source === key));
+    }
+  }
+  for (const key of ['photo', 'table']) fields[key + '-button'].onclick = () => showRoc(key);
+  function addLegend(legend, models) {
+    models.forEach((m, i) => {
+      const item = document.createElement('span');
+      const swatch = document.createElement('i'); swatch.style.borderColor = colors[i];
+      if (i > 0) swatch.style.borderTopStyle = i === 1 ? 'dashed' : 'dotted';
+      item.append(swatch, m.name + ' · AUC ' + digits(m.auc));
+      legend.append(item);
+    });
+  }
+  addLegend(fields['table-legend'], table.models);
+  addLegend(fields.legend, data.models);
+  for (const m of data.models) fields.model.add(new Option(m.name, m.id));
   let recommendation;
-  data.models.forEach((m, i) => {
-    fields.model.add(new Option(m.name, m.id));
-    const item = document.createElement('span');
-    const swatch = document.createElement('i'); swatch.style.borderColor = colors[i];
-    if (i > 0) swatch.style.borderTopStyle = i===1?'dashed':'dotted';
-    item.append(swatch, m.name + ' · AUC ' + digits(m.auc)); fields.legend.append(item);
-  });
   function fillRow(tbody, values, firstIsHeader=true) {
     const tr = document.createElement('tr');
     values.forEach((value, i) => {
@@ -148,6 +183,7 @@ function initialize(container, data) {
     fields.operating.textContent='当前操作点　误报率 '+(100*fpr).toFixed(1)+'%　检出率 '+(100*tpr).toFixed(1)+'%';
   }
   function syncControls(policy) {
+    if (active !== undefined && (data.models[active].id !== policy.modelKey || cutoff !== policy.threshold)) showRoc('photo');
     active=data.models.findIndex(m=>m.id===policy.modelKey);
     cutoff=policy.threshold;
     fields.model.value=policy.modelKey;
@@ -265,21 +301,25 @@ function initialize(container, data) {
   }
   fields.strategy.addEventListener('change', refreshStrategy);
   for (const role of ['fpr-limit', 'cost-fn', 'cost-fp']) fields[role].addEventListener('input', refreshStrategy);
+  function applyPhotoSettings(model, threshold) {
+    showRoc('photo');
+    setSettings(model, threshold);
+  }
   fields['apply-recommendation'].addEventListener('click', () => {
     if (!recommendation) return;
-    setSettings(data.models[recommendation.model].id,recommendation.cut);
+    applyPhotoSettings(data.models[recommendation.model].id,recommendation.cut);
     fields['roc-heading'].focus({preventScroll: true});
     fields['roc-heading'].scrollIntoView({block: 'start'});
     fields.applied.textContent = '推荐已应用。下方品质检查、留出集混淆矩阵和 ROC 操作点已更新。';
   });
   fields.model.onchange=()=>{
     const model=data.models.find(m=>m.id===fields.model.value);
-    setSettings(model.id,model.defaultThreshold);
+    applyPhotoSettings(model.id,model.defaultThreshold);
   };
-  fields.slider.oninput=()=>setSettings(data.models[active].id,fields.slider.valueAsNumber);
-  fields.cut.oninput=()=>{if(fields.cut.validity.valid)setSettings(data.models[active].id,fields.cut.valueAsNumber);};
+  fields.slider.oninput=()=>applyPhotoSettings(data.models[active].id,fields.slider.valueAsNumber);
+  fields.cut.oninput=()=>{if(fields.cut.validity.valid)applyPhotoSettings(data.models[active].id,fields.cut.valueAsNumber);};
   fields.cut.onchange=()=>{fields.cut.value=String(cutoff);};
-  fields.reset.onclick=()=>setSettings(data.models[active].id,data.models[active].defaultThreshold);
+  fields.reset.onclick=()=>applyPhotoSettings(data.models[active].id,data.models[active].defaultThreshold);
   fields.inspect.onclick=()=>{document.getElementById('quality-tab').click();window.scrollTo(0,0);};
   const reference=fields.reference;
   let refLoaded=false;

@@ -87,3 +87,6 @@
 .om-policy {line-height:1.6;color:#4d385f;margin-bottom:8px}
 .om-panel .om-to-quality {color:#fff;background:#67478a;border-color:#67478a}
 .om-list .om-search {margin-top:14px}
+
+.om-roc-switch {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.om-roc-switch button[aria-pressed="true"] {color:#fff;background:#67478a;border-color:#67478a}
