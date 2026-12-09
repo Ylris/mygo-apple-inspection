@@ -47,3 +47,40 @@
 }
 
 .om-panel h3 { margin:18px 0 12px;border-top:1px solid #e2dbe6;padding-top:16px;color:#352046;font-size:17px }
+
+.om-strategy {margin-bottom:18px}
+.om-strategy-controls {justify-content:flex-start}
+.om-strategy-controls label {flex:0 1 230px}
+.om-strategy .om-note {margin:10px 0}
+.om-choice {display:flex;align-items:center;justify-content:space-between;gap:14px;background:#f4eff9;border-radius:9px;padding:14px 16px}
+.om-choice strong,.om-choice span {display:block}
+.om-choice strong {color:#44285e;font-size:18px}
+.om-choice span {color:#574763;margin-top:4px;font-size:14px;overflow-wrap:anywhere}
+.om-choice button {background:#67478a;color:white;white-space:nowrap;border:0}
+.om-comparison {margin-top:15px}
+.om-comparison summary {cursor:pointer;font-weight:650;color:#443251}
+.om-candidates {margin-top:8px}
+.om-candidates th,.om-candidates td {text-align:left;vertical-align:middle}
+.om-candidates [data-best=true] {background:#faf7fd}
+.om-candidate-label,.om-observations {display:grid;gap:3px}
+.om-candidate-label span {font-size:13px;font-weight:400;color:#5c4e66}
+.om-observations {font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.om-strategy .om-method {margin-bottom:0}
+@media(min-width:900px) {
+  .om-observations {grid-template-columns:auto auto;justify-content:start;column-gap:12px}
+}
+@media(max-width:620px) {
+  .om-strategy-controls label {flex:1 1 135px}
+  .om-choice {flex-direction:column;align-items:flex-start}
+  .om-candidates,.om-candidates tbody {display:block}
+  .om-candidates thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .om-candidates tr {display:grid;grid-template-columns:1fr 1fr;gap:7px;border-bottom:1px solid #e5dfe8;padding:9px 3px}
+  .om-candidates tr > th,.om-candidates tr > td {border:0;padding:0}
+  .om-candidates tr > th {grid-column:1/-1}
+  .om-candidate-label {display:flex;align-items:baseline;gap:7px}
+  .om-candidates td::before {display:block;font-size:12px;font-weight:650;color:#68468a;margin-bottom:2px}
+  .om-candidates td:nth-child(2)::before {content:'训练折外'}
+  .om-candidates td:nth-child(3)::before {content:'留出复核'}
+}
+.om-choice .om-limit-warning {color:#874916;font-weight:650}
+.om-panel [data-role=roc-heading] {scroll-margin-top:20px}

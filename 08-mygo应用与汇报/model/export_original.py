@@ -65,7 +65,10 @@ def main():
         rows.append(dict(id=sample_id, label=int(run["yte"][i]),
                          features=run["Xte"][i].tolist(), scores=scores,
                          predictions=[int(score >= m["default"]) for score, m in zip(scores, models)]))
-    payload = dict(features=run["F"], models=models, rows=sorted(rows, key=lambda r: r["id"]),
+    # Thresholds are chosen using training-fold predictions, then checked on untouched test rows.
+    oof = [dict(label=int(label), scores=[float(run["OOF"][key][i]) for key in MODELS])
+           for i, label in enumerate(run["ytr"])]
+    payload = dict(oof=oof, features=run["F"], models=models, rows=sorted(rows, key=lambda r: r["id"]),
                    source="Apple Quality", split="分层留出 20%，随机种子 42",
                    sha256={n:hashlib.sha256((SOURCE / n).read_bytes()).hexdigest()
                            for n in ("analysis.py", "apple_quality.csv", "results.json")})

@@ -15,6 +15,16 @@
     const tabs = [...document.querySelectorAll('header nav button')].map(button=>button.textContent);
     if (tabs.join('/')!=='模型与阈值/品质检查' || el('#original-report').hidden) throw Error('Two-page navigation missing');
     const field = role => el('[data-role="'+role+'"]');
+    await waitFor(()=>field('candidates')?.rows.length===3,'Missing threshold comparison');
+    const applyStrategy = (fp,fn) => {
+        field('apply-recommendation').click();
+        if (field('model').value!=='2' || Number(field('fp').textContent)!==fp ||
+            Number(field('fn').textContent)!==fn) throw Error('The applied threshold disagrees with the held-out counts');
+    };
+    applyStrategy(46,36);
+    adjust(field('strategy'),'cost','change');
+    applyStrategy(82,15);
+    adjust(field('strategy'),'fpr','change');
     adjust(field('model'),2,'change');
     adjust(field('slider'),field('slider').min);
     if (field('fp').textContent!=='401' || field('tp').textContent!=='399') throw Error('SVM threshold not applied');
@@ -26,6 +36,10 @@
     for (const [key,state] of [['fresh','good'],['rot','bad'],['bruise','review'],['healthy-turn','good'],['rolling','review'],['damaged-turn','review']]) {
         el('[data-q-example="'+key+'"]').click();
         await waitFor(()=>el('#q-result').dataset.state===state && !el('#q-visual').hidden, key+' quality result incorrect');
+        for (const id of ['sweetness','crunchiness']) {
+            const score=el('#q-result #q-'+id);
+            if (!score || !Number.isFinite(parseFloat(score.textContent))) throw Error('Missing sensory score in result');
+        }
         if (key==='rot' && !el('#q-verdict').textContent.includes('疑似腐烂')) throw Error('Rot evidence missing');
         if (key==='fresh') {
             adjust(el('#q-threshold'),0);
