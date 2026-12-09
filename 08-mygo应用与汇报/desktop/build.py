@@ -34,7 +34,7 @@ def build(tmp, output, go):
     shutil.copy(HERE / "verify-macos.js", resources)
     info = dict(CFBundleName="mygo", CFBundleDisplayName="mygo", CFBundleExecutable="mygo",
                 CFBundleIdentifier="io.github.ylris.mygo.apple", CFBundlePackageType="APPL",
-                CFBundleShortVersionString="1.3.1", CFBundleVersion="6",
+                CFBundleShortVersionString="1.3.2", CFBundleVersion="7",
                 LSMinimumSystemVersion="14.0", NSHighResolutionCapable=True,
                 NSAppTransportSecurity={"NSAllowsLocalNetworking":True})
     (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))

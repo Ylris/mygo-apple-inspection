@@ -18,7 +18,7 @@
     const selected=[];
     await wait(()=>field('model')?.options.length===3,'Models did not load');
     const table=field('table-pane'), photos=field('photo-pane');
-    if(table.hidden || !photos.hidden || table.querySelector('circle') ||
+    if(table.hidden || !photos.hidden || !table.querySelector('circle') ||
        !['0.8241','0.9441','0.9620'].every(v=>field('table-legend').textContent.includes(v)) ||
        new Set([...table.querySelectorAll('path')].map(p=>p.getAttribute('d'))).size!==3)
         throw Error('Original report ROC did not load as the default comparison');
@@ -29,12 +29,24 @@
         throw Error('Photo ROC source or working point incorrect');
     field('table-button').click();
     if(before!==[field('model').value,field('cut').value].join('/'))throw Error('ROC view changed the active policy');
+    const marker=table.querySelector('circle');
+    const atPoint=(fp,tp)=>Math.abs(+marker.getAttribute('cx')-(59+350*fp/401))<0.001 &&
+        Math.abs(+marker.getAttribute('cy')-(242-215*tp/399))<0.001;
+    for(const [key,fp,tp] of [["linear", 78, 280], ["quadratic", 47, 343], ["svm", 43, 362]]) {
+        set(field('model'),key,'change');
+        set(field('slider'),50);
+        if(table.hidden || !atPoint(fp,tp))throw Error('Incorrect original model ROC point at 50: '+key);
+        set(field('slider'),0);
+        if(!atPoint(401,399))throw Error('All-positive endpoint missing');
+        set(field('slider'),100);
+        if(!atPoint(0,0))throw Error('All-negative endpoint missing');
+    }
     for (const mode of ['fpr','cost']) {
         set(field('strategy'),mode,'change');
         const best=field('candidates').querySelector('[data-best="true"]');
         if(!best)throw Error('Missing validation-set recommendation');
         field('apply-recommendation').click();
-        if(photos.hidden || field('model').value!==best.dataset.model || +field('cut').value!==+best.dataset.cut ||
+        if(table.hidden || field('model').value!==best.dataset.model || +field('cut').value!==+best.dataset.cut ||
             +field('fp').textContent!==+best.dataset.testFp)throw Error('Recommendation not reflected in test ROC');
     }
     set(field('model'),'linear','change');field('reset').click();
@@ -57,7 +69,7 @@
     set(el('#q-threshold'),0);
     if(state()==='good')throw Error('Detection page cutoff ignored');
     el('#original-report-tab').click();
-    if(photos.hidden || +field('cut').value!==0 || +field('fn').textContent!==0)throw Error('Cutoff did not return to first page');
+    if(table.hidden || +field('cut').value!==0 || +field('fn').textContent!==0)throw Error('Cutoff did not return to first page');
     set(field('model'),'linear','change');field('reset').click();
     return JSON.stringify(selected);
 })()

@@ -79,7 +79,7 @@ const markup = `
       <div class="om-range"><span data-role="range"></span><button type="button" data-role="reset">恢复该模型默认值</button></div>
       <p class="om-policy" data-role="policy-summary"></p>
       <button type="button" class="om-to-quality" data-role="inspect">用此设置检查苹果</button>
-      <p class="om-note">品质风险达到阈值就送检。照片取该图的风险，滚动视频分别取八个视角中的腐烂峰值和缺陷峰值，结合第 5 段辅助估值，经视频校正后计算一次整果风险。三个模型均输出 0–100 风险指数。SVM 用单调映射显示判别分。调整判定条件后，可在照片 ROC 上查看当前工作点。视频的取景、抽帧和多视角汇总会影响整果表现。</p>
+      <p class="om-note">品质风险达到阈值就送检。照片取该图的风险，滚动视频分别取八个视角中的腐烂峰值和缺陷峰值，结合第 5 段辅助估值，经视频校正后计算一次整果风险。三个模型均输出 0–100 风险指数。SVM 用单调映射显示判别分。视频的取景、抽帧和多视角汇总会影响整果表现。</p>
     </article>
     <article class="om-panel"><h2 data-role="roc-heading" tabindex="-1">三模型 ROC 对比</h2>
       <div class="om-roc-switch" role="group" aria-label="ROC 数据来源">
@@ -88,9 +88,10 @@ const markup = `
       </div>
       <section id="table-roc" data-role="table-pane" aria-label="原报告表格 ROC">
         <p class="om-note" data-role="table-source"></p>
-        <svg class="om-chart" data-role="table-plot" viewBox="0 0 435 290" role="img" aria-label="首次汇报 Apple Quality 表格模型的 ROC 曲线"></svg>
+        <svg class="om-chart" data-role="table-plot" viewBox="0 0 435 290" role="img" aria-label="首次汇报 Apple Quality 表格模型的 ROC 曲线与当前操作点"></svg>
         <div class="om-legend" data-role="table-legend"></div>
-        <p class="om-note">每条曲线展示一个模型从严到宽调整阈值时，能检出多少 Bad、会误报多少 Good。下方可查每条记录的原始分数。</p>
+        <p class="om-operating" data-role="table-operating"></p>
+        <p class="om-note">拖动阈值，圆点会沿所选表格模型的曲线移动。两种逻辑回归按 Bad 概率换算成百分制；SVM 的原始判别分经 sigmoid 映射，0 对应 50 分。切到「照片检测」可看实际送检表现。</p>
       </section>
       <section id="photo-roc" data-role="photo-pane" aria-label="照片检测 ROC" hidden>
       <p class="om-note" data-role="photo-source"></p>
@@ -132,6 +133,7 @@ function initialize(container, data, table) {
   const tableCurves = table.models.map((_, i) => operatingPoints(table.rows, i, [-Infinity, Infinity]));
   buildChart(fields['table-plot'], table, tableCurves, 'Good 误报率', 'Bad 检出率');
   buildChart(fields.plot, data, testPoints, '正常果面误报率', '缺陷检出率');
+  const moveTableDot = addWorkingPoint(fields['table-plot'], table.models);
   const moveDot = addWorkingPoint(fields.plot, data.models);
   const bad = tableCurves[0][0].fn;
   fields['table-source'].textContent = `首次汇报 · Apple Quality 七项表格指标。留出 ${table.rows.length} 条，${bad} 条 Bad、${table.rows.length - bad} 条 Good。`;
@@ -167,15 +169,23 @@ function initialize(container, data, table) {
     tbody.append(tr); return tr;
   }
 
-  function testCounts(model, cut) {
+  function testCounts(model, cut, samples = rows) {
     const counts = {tp: 0, tn: 0, fp: 0, fn: 0};
-    for (const row of rows) {
+    for (const row of samples) {
       const prediction = row.scores[model] >= cut;
       counts[row.label ? (prediction ? 'tp' : 'fn') : (prediction ? 'fp' : 'tn')]++;
     }
     return counts;
   }
   function updateMetrics() {
+    const keys = {linear: 'LR', quadratic: 'LRQ', svm: 'SVM'};
+    const tableIndex = table.models.findIndex(m => m.key === keys[data.models[active].id]);
+    // Undo the display scale before comparing with the archived raw scores.
+    const rawCut = table.models[tableIndex].key === 'SVM'
+      ? Math.log(cutoff / (100 - cutoff)) : cutoff / 100;
+    const tableCounts = testCounts(tableIndex, rawCut, table.rows);
+    moveTableDot(tableIndex, tableCounts.fp / (table.rows.length - bad), tableCounts.tp / bad);
+    fields['table-operating'].textContent = `${table.models[tableIndex].name} · 阈值 ${cutLabel(cutoff)}　Good 误报率 ${percent(tableCounts.fp, table.rows.length - bad)}　Bad 检出率 ${percent(tableCounts.tp, bad)}`;
     const counts = testCounts(active, cutoff);
     for(const [key,value]of Object.entries(counts))fields[key].textContent=String(value);
     const fpr=counts.fp/(rows.length-positives),tpr=counts.tp/positives;
@@ -183,7 +193,6 @@ function initialize(container, data, table) {
     fields.operating.textContent='当前操作点　误报率 '+(100*fpr).toFixed(1)+'%　检出率 '+(100*tpr).toFixed(1)+'%';
   }
   function syncControls(policy) {
-    if (active !== undefined && (data.models[active].id !== policy.modelKey || cutoff !== policy.threshold)) showRoc('photo');
     active=data.models.findIndex(m=>m.id===policy.modelKey);
     cutoff=policy.threshold;
     fields.model.value=policy.modelKey;
@@ -301,25 +310,21 @@ function initialize(container, data, table) {
   }
   fields.strategy.addEventListener('change', refreshStrategy);
   for (const role of ['fpr-limit', 'cost-fn', 'cost-fp']) fields[role].addEventListener('input', refreshStrategy);
-  function applyPhotoSettings(model, threshold) {
-    showRoc('photo');
-    setSettings(model, threshold);
-  }
   fields['apply-recommendation'].addEventListener('click', () => {
     if (!recommendation) return;
-    applyPhotoSettings(data.models[recommendation.model].id,recommendation.cut);
+    setSettings(data.models[recommendation.model].id,recommendation.cut);
     fields['roc-heading'].focus({preventScroll: true});
     fields['roc-heading'].scrollIntoView({block: 'start'});
     fields.applied.textContent = '推荐已应用。下方品质检查、留出集混淆矩阵和 ROC 操作点已更新。';
   });
   fields.model.onchange=()=>{
     const model=data.models.find(m=>m.id===fields.model.value);
-    applyPhotoSettings(model.id,model.defaultThreshold);
+    setSettings(model.id,model.defaultThreshold);
   };
-  fields.slider.oninput=()=>applyPhotoSettings(data.models[active].id,fields.slider.valueAsNumber);
-  fields.cut.oninput=()=>{if(fields.cut.validity.valid)applyPhotoSettings(data.models[active].id,fields.cut.valueAsNumber);};
+  fields.slider.oninput=()=>setSettings(data.models[active].id,fields.slider.valueAsNumber);
+  fields.cut.oninput=()=>{if(fields.cut.validity.valid)setSettings(data.models[active].id,fields.cut.valueAsNumber);};
   fields.cut.onchange=()=>{fields.cut.value=String(cutoff);};
-  fields.reset.onclick=()=>applyPhotoSettings(data.models[active].id,data.models[active].defaultThreshold);
+  fields.reset.onclick=()=>setSettings(data.models[active].id,data.models[active].defaultThreshold);
   fields.inspect.onclick=()=>{document.getElementById('quality-tab').click();window.scrollTo(0,0);};
   const reference=fields.reference;
   let refLoaded=false;
