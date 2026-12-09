@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.provider.MediaStore;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -84,9 +85,10 @@ public final class MygoActivity extends Activity {
             }
         });
         FrameLayout container = new FrameLayout(this);
-        container.setBackgroundColor(Color.rgb(246, 246, 239));
+        TypedValue systemBarColor = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.colorPrimaryDark, systemBarColor, true);
+        container.setBackgroundColor(systemBarColor.data);
         container.addView(web);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         container.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
                 view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),

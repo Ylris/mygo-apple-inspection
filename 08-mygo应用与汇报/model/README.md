@@ -1,5 +1,7 @@
 # mygo 的表面腐烂判定
 
+应用默认打开[两阶段品质推断](两阶段品质模型.md)。下文对应辅助的「外观检查」与「腐烂 ROC」页面。
+
 mygo 用两个分类头分别回答“是否有表面腐烂迹象”和“是否有外观缺陷”。二者共享已有的冻结 ResNet-18，每张画面只需提取一次特征。相机视野决定了可观察的果面；肉眼看不出的内部问题没有对应的训练标签。
 
 | 输出 | 训练标签 | 验证门槛 | 面向用户的解释 |
@@ -8,7 +10,9 @@ mygo 用两个分类头分别回答“是否有表面腐烂迹象”和“是否
 | 外观缺陷，照片 | 碰伤、疮痂、腐烂均为阳性 | 0.543 | 若未见腐烂而有缺陷，单独提示复核碰伤或疮痂 |
 | 外观缺陷，视频 | 逐帧计算上项分数，八帧取最高 | 0.962 | 阶段 04 的整果缺陷判定 |
 
-转动视频每个时段选一个清晰、与此前视角不同的画面，按八个腐烂分数的最大值与 **照片门槛 0.782** 比较。输出的是多视角腐烂提示。目前公开整果视频的标签仅描述一般外观缺陷，尚无独立的整果腐烂真值验证。视频证据图显示腐烂分数最高的视角。
+界面将两项原始分数各乘以 100。腐烂风险分决定“疑似烂果／未见明显腐烂”，一般外观缺陷分用于复检参考。腐烂阈值默认 78.2 分，可以在检测页或验证页调整。两个页面共享该值；调节后直接用已算出的分数更新判定。验证页根据 777 条留出照片的连续分数重算混淆矩阵及 ROC 工作点。AUC 度量这些分数在所有门槛上的排序表现。
+
+转动视频每个时段选一个清晰、与此前视角不同的画面，分别显示八个视角的时间及两项分数，各取最高分汇总。最高腐烂分与当前腐烂阈值比较。输出的是多视角腐烂提示。目前公开整果视频的标签仅描述一般外观缺陷，尚无独立的整果腐烂真值验证。视频证据图显示腐烂分数最高的视角。
 
 ## 单图 ROC 实验
 
@@ -39,3 +43,5 @@ uv run --no-project --with playwright python 08-mygo应用与汇报/model/verify
 三个照片示例分别取公开留出集在 fresh、rot_defect、bruise_defect 类的第一张。Healthy-Defective-Fruits 数据由 Luis Chuquim 等发布。[公开图像来源](https://github.com/luischuquim/Healthy-Defective-Fruits/tree/967ef53c60e195fcda3d64cff90d28cacfc50540/apple_images/apple_real_images)
 
 转动视频展示 Fruits-360 Apple 10 的同轴拍摄序列，作者为 Mihai Oltean。32 张图片由项目重新编码为视频，按 CC BY-SA 4.0 分享。上游标签为“明显外观缺陷”。[Fruits-360 源图](https://github.com/fruits-360/fruits-360-original-size/tree/d08d3d5b1abfdace697870b0f6aeee0a4edb74b4/Test/Apple%2010) · [许可](https://creativecommons.org/licenses/by-sa/4.0/)
+
+默认品质页选用 Fruits-360 Apple Golden 3 的 r0_223 帧。该样本用于演示照片 Lab 在参考范围内时的估糖步骤，未附带这颗苹果的品质或糖度真值。[金冠样图来源](https://github.com/fruits-360/fruits-360-original-size/tree/d08d3d5b1abfdace697870b0f6aeee0a4edb74b4/Test/Apple%20Golden%203) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

@@ -1,0 +1,26 @@
+name: Build complete project ZIP
+on:
+  workflow_dispatch:
+    inputs:
+      sha256:
+        description: SHA-256 of the independently built classroom archive
+        type: string
+        required: true
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the project archive and compare checksums
+        env:
+          EXPECTED_DIGEST: ${{ inputs.sha256 }}
+        run: |
+          python3 '08-mygo应用与汇报/build_project_zip.py' mygo-complete-project.zip
+          test "$(sha256sum mygo-complete-project.zip | cut -d' ' -f1)" = "$EXPECTED_DIGEST"
+      - name: Upload the verified archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v1.0.0 mygo-complete-project.zip --clobber

@@ -1,28 +1,38 @@
 {
   "browser": "Chromium (Microsoft Edge)",
   "external_requests": [],
+  "quality_golden_example": {
+    "width": "432 px",
+    "fraction": "98.7%",
+    "lab": "72.1 / -8.0 / 42.2",
+    "ssc": "14.30 °Brix",
+    "sweetness": "-0.34 分",
+    "crunchiness": "1.16 分",
+    "score": "2.93",
+    "verdict": "推断品质好"
+  },
   "built_in_samples": {
     "fresh": {
-      "rot": 6e-05,
-      "defect": 0.00135,
+      "displayed_risk_out_of_100": "<0.01",
+      "displayed_defect_out_of_100": "0.13",
       "verdict": "未见明显腐烂",
       "note": "当前可见果面判为外观正常。"
     },
     "rot": {
-      "rot": 0.99588,
-      "defect": 0.99921,
+      "displayed_risk_out_of_100": "99.59",
+      "displayed_defect_out_of_100": "99.92",
       "verdict": "疑似烂果",
-      "note": "果面出现与腐烂样本相似的特征，建议人工复核。"
+      "note": "腐烂分数达到当前阈值，建议人工复核。"
     },
     "bruise": {
-      "rot": 0.00039,
-      "defect": 0.58313,
+      "displayed_risk_out_of_100": "0.04",
+      "displayed_defect_out_of_100": "58.31",
       "verdict": "未见明显腐烂",
       "note": "检测到其他外观缺陷迹象，建议检查碰伤或疮痂。"
     },
     "rolling": {
-      "rot": 0.07094,
-      "defect": 0.96878,
+      "displayed_risk_out_of_100": "7.09",
+      "displayed_defect_out_of_100": "96.88",
       "verdict": "未见明显腐烂",
       "note": "检测到其他外观缺陷迹象，建议检查碰伤或疮痂。"
     }

@@ -18,6 +18,8 @@ from PIL import ImageOps
 from matplotlib.figure import Figure
 from scipy.special import expit
 from sklearn.metrics import roc_auc_score, roc_curve
+from starlette.routing import Mount
+from starlette.staticfiles import StaticFiles
 from screening import counts, judgement, video_frames
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,7 +94,7 @@ def photo_result(photo, threshold):
     defects, rots = both_scores([image])
     label, note = appearance(rots[0], defects[0], threshold)
     return (f"### {label}\n\n{note}\n\n"
-            f"照片腐烂分数 {rots[0]:.4f}　·　外观缺陷分数 {defects[0]:.4f}")
+            f"腐烂风险 **{100 * rots[0]:.2f} / 100**　·　一般外观缺陷 **{100 * defects[0]:.2f} / 100**")
 
 
 def video_result(path, start, end, threshold, source=UPLOAD):
@@ -106,12 +108,15 @@ def video_result(path, start, end, threshold, source=UPLOAD):
     label, note = appearance(rot_score, score, threshold)
     frame = frames[rot_index]
     summary = (f"### {label}\n\n{note}\n\n"
-               f"{len(frames)} 个视角中腐烂分数最高为 {rot_score:.4f}（{frame.seconds:.2f} 秒），"
-               f"外观缺陷分数最高为 {score:.4f}（{frames[defect_index].seconds:.2f} 秒）。"
+               f"{len(frames)} 个视角中腐烂风险最高为 {100*rot_score:.2f}/100（{frame.seconds:.2f} 秒），"
+               f"一般外观缺陷最高为 {100*score:.2f}/100（{frames[defect_index].seconds:.2f} 秒）。"
                "腐烂提示沿用照片判据，尚待逐果腐烂标注验证。")
     if source in PUBLIC_LABELS:
         reference = "明显缺陷" if PUBLIC_LABELS[source] else "几乎无缺陷"
         summary += f"　·　作者标注的对象外观：{reference}"
+    summary += "\n\n| 视频时间 | 腐烂风险分 | 一般外观缺陷分 |\n|---:|---:|---:|\n"
+    summary += "\n".join(f"| {view.seconds:.2f} 秒 | {100*rot:.2f} | {100*defect:.2f} |"
+                         for view, rot, defect in zip(frames, rots, defects))
     return frame.image, summary, {"score": score, "seconds": frames[defect_index].seconds,
                                   "threshold": threshold, "source": source, "rot_score": rot_score,
                                   "rot_label": label}
@@ -134,7 +139,7 @@ def threshold_plot(rows, threshold):
     figure = Figure(figsize=(4.2, 3), layout="constrained")
     axis = figure.subplots()
     axis.plot([0, 1], [0, 1], color="#aaa", linestyle="--", linewidth=1)
-    axis.step(fpr, tpr, where="post", color="#20644d", linewidth=2)
+    axis.plot(fpr, tpr, color="#6941A5", linewidth=2)
     axis.set_title(f"ROC AUC = {roc_auc_score([r['label'] for r in rows], [r['score'] for r in rows]):.3f}")
     axis.scatter([fp / (fp + tn)], [tp / (tp + fn)], s=55, c="#b04422", zorder=3)
     axis.set(xlabel="False positive rate", ylabel="True positive rate",
@@ -191,7 +196,8 @@ def build_app():
         return gr.Video(value=str(path) if path else None, interactive=path is None)
 
     with gr.Blocks(title="mygo · 苹果外观判定") as demo:
-        gr.Markdown("# mygo · 苹果外观判定\n拍下苹果，查看果面是否有腐烂迹象。碰伤和疮痂另作外观缺陷提示。")
+        gr.Markdown("# mygo · 课堂评分实验室")
+        gr.Markdown("[打开采购品质推断与报告可视化](/mygo/)　·　先估甜度和脆度，再判品质。下方实验室保留外观缺陷检查与逐果登记。")
         fruits = gr.State([])
         latest = gr.State(None)
 
@@ -300,8 +306,10 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=None, help="本地端口，默认自动选择")
     args = parser.parse_args()
     os.chdir(ROOT)
-    theme = gr.themes.Soft(primary_hue="emerald", neutral_hue="stone",
-                           font=["system-ui", "sans-serif"])
+    purple = gr.themes.Color("#F7F5FB", "#EAE2F5", "#DBCDF0", "#C5ACDD", "#A18AC7",
+                             "#845FB9", "#6941A5", "#573789", "#45296B", "#352046", "#301A52")
+    theme = gr.themes.Soft(primary_hue=purple, neutral_hue="slate",
+                           font=["Microsoft YaHei", "PingFang SC", "system-ui", "sans-serif"])
     css = """
     .gradio-container { max-width: 1120px !important; margin: auto; }
     .apple-result { padding: 1.35rem !important; border: 1px solid var(--border-color-primary);
@@ -309,6 +317,8 @@ if __name__ == "__main__":
     .apple-result p { line-height: 1.7; }
     .apple-result h3 { font-size: 1.7rem; margin: .3rem 0 .7rem; }
     """
+    web = StaticFiles(directory=ROOT / "08-mygo应用与汇报/web", html=True)
     build_app().launch(server_name="127.0.0.1", server_port=args.port, share=False, css=css,
+                       app_kwargs={"routes": [Mount("/mygo", app=web)]},
                        inbrowser=args.open, theme=theme,
                        footer_links=[])

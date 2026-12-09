@@ -38,7 +38,10 @@ def main():
     for kind, name in [("fresh", "fresh"), ("rot_defect", "rot"), ("bruise_defect", "bruise")]:
         row = next(row for row in rows if row["subclass"] == kind)
         shutil.copyfile(ROOT / row["path"], WEB / "examples" / f"{name}.jpg")
-    video = ROOT / "04-整果验证" / "公开资料/videos/f360-apple-10-r0.mp4"
+    sequence_root = ROOT / "04-整果验证/公开资料"
+    golden = sequence_root / "frames/f360-apple-golden-3-r0/r0_223.jpg"
+    shutil.copyfile(golden, WEB / "examples/golden.jpg")
+    video = sequence_root / "videos/f360-apple-10-r0.mp4"
     shutil.copyfile(video, WEB / "examples/rolling.mp4")
     capture = cv2.VideoCapture(str(video))
     try:
@@ -50,6 +53,7 @@ def main():
     fpr, tpr, _ = roc_curve([int(row["label"]) for row in rows], [float(row["score"]) for row in rows])
     report = json.loads((OUT / "rot_metrics.json").read_text())["test"]
     report["curve"] = list(zip(fpr, tpr))
+    report["predictions"] = [[int(row["label"]), float(row["score"])] for row in rows]
     (WEB / "roc.json").write_text(json.dumps(report) + "\n")
     fruit_rule = json.loads((ROOT / "04-整果验证/results/test_metrics.json").read_text())
     config = {"rot":inputs[0]["threshold"], "photoDefect": inputs[1]["threshold"],
