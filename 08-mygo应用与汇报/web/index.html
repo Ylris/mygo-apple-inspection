@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f6f6ef"><title>mygo · 苹果外观判定</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="bar"><b class="wordmark">mygo<span>●</span></b><nav aria-label="主导航"><button id="inspect-tab" aria-pressed="true">苹果检测</button><button id="report-tab" aria-pressed="false">验证结果</button></nav></div></header>
+<main>
+<section id="inspect"><div class="intro"><h1>苹果外观判定</h1><p>拍下苹果，或选择一颗苹果滚动的视频，查看果面是否有腐烂迹象。</p></div>
+<div class="workbench"><div class="media-card"><div class="view"><img id="photo" src="examples/fresh.jpg" alt="待检测的苹果"><video id="video" controls playsinline muted preload="auto" hidden></video><span id="media-label">公开示例 · 正常果</span></div>
+<div class="controls"><label class="choose">选择照片或视频<input id="file" type="file" accept="image/*,video/*"></label><label class="camera">拍张照片<input id="camera" type="file" accept="image/*" capture="environment"></label><button id="run">开始判定</button></div></div>
+<div class="result-card"><h2>判定结果</h2><div id="status" role="status" aria-live="polite"><h3 id="verdict">等待检测</h3><p id="message">选择素材后点击「开始判定」。</p></div><div id="numbers" hidden><div class="score-row"><span>腐烂分数</span><b id="rot-score"></b></div><div class="score-row"><span>外观缺陷分数</span><b id="defect-score"></b></div><p id="details"></p><img id="peak" hidden alt="腐烂分数最高的入选帧"></div><p class="boundary">模型只观察镜头拍到的表皮。内部腐坏、甜度与食用安全需另行检查。</p></div></div>
+<section class="examples"><h2>试用公开样本</h2><div class="sample-grid">
+<button class="sample" data-sample="fresh"><img src="examples/fresh.jpg" alt=""><span>正常果</span></button>
+<button class="sample" data-sample="rot"><img src="examples/rot.jpg" alt=""><span>腐烂果</span></button>
+<button class="sample" data-sample="bruise"><img src="examples/bruise.jpg" alt=""><span>碰伤果</span></button>
+<button class="sample" data-sample="rolling"><img src="examples/rolling.jpg" alt=""><span>转动视频</span></button>
+</div></section></section>
+<section id="report" hidden><div class="intro"><h1>判定可靠吗？</h1><p>ROC 衡量连续分数把两类样本排开的位置。实际判定还取决于使用的门槛和拍摄环境。</p></div>
+<div class="report-layout"><div class="result-card"><h2>表面腐烂 · 留出照片</h2><h3>ROC AUC <span id="auc">—</span></h3><canvas id="roc" width="620" height="420" aria-label="留出照片表面腐烂检测的 ROC 曲线"></canvas><p id="matrix"></p></div><div class="result-card"><h2>换到新的一批苹果</h2><p>单图测试中的 444 张正常照片来自同一视觉序列。照片统计不能直接换算为采购流水线上的整果准确率。</p><p>在 Fruits-360 的 12 个留出对象上，独立的外观缺陷模型检出 5/6 个明显缺陷对象，误拦了 4/6 个几乎无缺陷对象。</p><p>在 FruitNet 的 10 个多视角对象组上，外观缺陷模型把 5/5 组 Bad 和 5/5 组 Good 全部送去复检。这两批数据的标签均用于评估一般外观缺陷。整果腐烂提示仍待单独验证。</p></div></div></section>
+<footer><span>mygo · 苹果采购外观筛查</span><details><summary>模型与样本来源</summary><p>表面腐烂和外观缺陷各采用一个逻辑回归分类头，共享 torchvision 的 ImageNet ResNet-18 特征。测试照片来自 Luis Chuquim 等的 Healthy-Defective-Fruits 公开实拍数据。视频使用 Mihai Oltean 的 Fruits-360 Apple 10 旋转照片，按 CC BY-SA 4.0 取帧并重新编码。项目目录提供逐图来源与处理记录。</p></details></footer>
+</main>
+<script src="vendor/ort.wasm.min.js"></script><script src="vendor/mp4box.all.min.js"></script><script type="module" src="app.js"></script>
+</body></html>

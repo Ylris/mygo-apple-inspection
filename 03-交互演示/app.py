@@ -13,9 +13,11 @@ os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 import gradio as gr
+import numpy as np
 from PIL import ImageOps
 from matplotlib.figure import Figure
-from sklearn.metrics import roc_curve
+from scipy.special import expit
+from sklearn.metrics import roc_auc_score, roc_curve
 from screening import counts, judgement, video_frames
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "02-图像模型与评估"))
 PHOTO_SET = "公开测试照片"
 VALIDATION_SET = "公开验证照片"
+ROT_SET = "腐烂判定 · 留出测试照片"
+ROT_MODEL = ROOT / "08-mygo应用与汇报/model"
 FRUIT_SET = "本场实物苹果"
 UPLOAD = "上传实物视频"
 EXAMPLE_VIDEOS = {
@@ -50,6 +54,29 @@ def predictor():
     return load_predictor()
 
 
+@lru_cache(maxsize=1)
+def rot_head():
+    return json.loads((ROT_MODEL / "rot_classifier.json").read_text(encoding="utf-8"))
+
+
+def both_scores(images):
+    defect = predictor()
+    features = defect.encoder.encode(images)
+    rot = rot_head()
+    return (
+        expit(((features - defect.mean) / defect.scale) @ defect.coef + defect.intercept),
+        expit(((features - rot["mean"]) / rot["scale"]) @ rot["coef"] + rot["intercept"]),
+    )
+
+
+def appearance(rot_score, defect_score, defect_threshold):
+    if rot_score >= rot_head()["threshold"]:
+        return "疑似烂果", "可见果面有腐烂迹象，建议取出复检。"
+    if defect_score >= defect_threshold:
+        return "未见明显腐烂", "外观有其他缺陷迹象，建议人工查看碰伤或疮痂。"
+    return "未见明显腐烂", "本次拍到的果面外观正常。"
+
+
 def read_photos(split):
     with (ROOT / f"artifacts/{split}_predictions.csv").open(encoding="utf-8-sig") as stream:
         return [dict(path=row["path"], label=int(row["label"]), score=float(row["score"]))
@@ -60,8 +87,10 @@ def photo_result(photo, threshold):
     if photo is None:
         raise gr.Error("请上传或选择一张苹果照片。")
     image = ImageOps.exif_transpose(photo).convert("RGB")
-    score = float(predictor().predict_images([image])[0])
-    return f"**{judgement(score, threshold)}**　·　照片缺陷分数 {score:.4f}　·　阈值 {threshold:.4f}"
+    defects, rots = both_scores([image])
+    label, note = appearance(rots[0], defects[0], threshold)
+    return (f"### {label}\n\n{note}\n\n"
+            f"照片腐烂分数 {rots[0]:.4f}　·　外观缺陷分数 {defects[0]:.4f}")
 
 
 def video_result(path, start, end, threshold, source=UPLOAD):
@@ -69,23 +98,29 @@ def video_result(path, start, end, threshold, source=UPLOAD):
         frames = video_frames(path, 0.0 if start is None else start, 0.0 if end is None else end)
     except ValueError as error:
         raise gr.Error(str(error)) from error
-    scores = predictor().predict_images([frame.image for frame in frames])
-    selected = max(range(len(scores)), key=scores.__getitem__)
-    score, frame = float(scores[selected]), frames[selected]
-    summary = (f"**{judgement(score, threshold)}**　·　整果分数 {score:.4f}　·　"
-               f"最高分位于 {frame.seconds:.2f} 秒　·　采样 {len(frames)} 帧")
+    defects, rots = both_scores([frame.image for frame in frames])
+    defect_index, rot_index = int(np.argmax(defects)), int(np.argmax(rots))
+    score, rot_score = float(defects[defect_index]), float(rots[rot_index])
+    label, note = appearance(rot_score, score, threshold)
+    frame = frames[rot_index]
+    summary = (f"### {label}\n\n{note}\n\n"
+               f"{len(frames)} 个视角中腐烂分数最高为 {rot_score:.4f}（{frame.seconds:.2f} 秒），"
+               f"外观缺陷分数最高为 {score:.4f}（{frames[defect_index].seconds:.2f} 秒）。"
+               "腐烂提示沿用照片判据，尚待逐果腐烂标注验证。")
     if source in PUBLIC_LABELS:
         reference = "明显缺陷" if PUBLIC_LABELS[source] else "几乎无缺陷"
         summary += f"　·　作者标注的对象外观：{reference}"
-    return frame.image, summary, {"score": score, "seconds": frame.seconds, "threshold": threshold, "source": source}
+    return frame.image, summary, {"score": score, "seconds": frames[defect_index].seconds,
+                                  "threshold": threshold, "source": source, "rot_score": rot_score,
+                                  "rot_label": label}
 
 
-def count_summary(rows, threshold, unit):
+def count_summary(rows, threshold, unit, target="缺陷"):
     if not rows:
         return "尚无实物记录。请先在「滚动视频」中检测一颗苹果并登记人工标签。"
     tp, fn, fp, tn = counts(rows, threshold)
     return (f"共 **{len(rows)} {unit}**，阈值 **{threshold:.4f}**\n\n"
-            f"| 检出缺陷 | 漏检缺陷 | 误拦正常 | 放行正常 |\n"
+            f"| 检出{target} | 漏检{target} | 误判为{target} | 正确判为阴性 |\n"
             f"|---:|---:|---:|---:|\n| {tp} | {fn} | {fp} | {tn} |")
 
 
@@ -98,6 +133,7 @@ def threshold_plot(rows, threshold):
     axis = figure.subplots()
     axis.plot([0, 1], [0, 1], color="#aaa", linestyle="--", linewidth=1)
     axis.step(fpr, tpr, where="post", color="#20644d", linewidth=2)
+    axis.set_title(f"ROC AUC = {roc_auc_score([r['label'] for r in rows], [r['score'] for r in rows]):.3f}")
     axis.scatter([fp / (fp + tn)], [tp / (tp + fn)], s=55, c="#b04422", zorder=3)
     axis.set(xlabel="False positive rate", ylabel="True positive rate",
              xlim=(-.025, 1.025), ylim=(-.025, 1.025))
@@ -111,7 +147,8 @@ def add_fruit(fruit_id, label, result, records):
     if result["source"] != UPLOAD:
         raise gr.Error("此入口用于登记本场实物。请上传已人工检查的实物视频。")
     row = dict(fruit_id=fruit_id, label=int(label == "有可见缺陷"),
-               score=result["score"], seconds=result["seconds"], threshold=result["threshold"])
+               score=result["score"], seconds=result["seconds"], threshold=result["threshold"],
+               rot_score=result["rot_score"], rot_label=result["rot_label"])
     updated = [r for r in (records or []) if r["fruit_id"] != fruit_id] + [row]
     return updated, f"已登记 **{len(updated)} 颗**苹果。同一编号保留最近一次结果。"
 
@@ -121,7 +158,8 @@ def export_fruit(records):
         raise gr.Error("当前没有可导出的实物记录。")
     with NamedTemporaryFile(mode="w", suffix=".csv", prefix="apple-batch-", delete=False,
                             encoding="utf-8-sig", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=["fruit_id","label","score","seconds","threshold","decision"])
+        writer = csv.DictWriter(stream, fieldnames=["fruit_id","label","score","seconds","threshold","decision",
+                                                    "rot_score","rot_label"])
         writer.writeheader()
         for row in records:
             writer.writerow(dict(row, decision=judgement(row["score"], row["threshold"])))
@@ -135,9 +173,12 @@ def build_app():
     video_threshold = fruit_metrics["threshold"] if fruit_metrics else threshold
     photos = read_photos("test")
     image_batches = {VALIDATION_SET: read_photos("val"), PHOTO_SET: photos}
+    with (ROT_MODEL / "rot_test_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
+        image_batches[ROT_SET] = [dict(label=int(row["label"]), score=float(row["score"]))
+                                  for row in csv.DictReader(stream)]
 
     def summary(dataset, value, fruits):
-        return (count_summary(image_batches[dataset], value, "张照片") if dataset in image_batches
+        return (count_summary(image_batches[dataset], value, "张照片", "腐烂" if dataset == ROT_SET else "缺陷") if dataset in image_batches
                 else count_summary(fruits or [], value, "颗苹果"))
 
     def plot(dataset, value, fruits):
@@ -147,8 +188,8 @@ def build_app():
         path = EXAMPLE_VIDEOS.get(name)
         return gr.Video(value=str(path) if path else None, interactive=path is None)
 
-    with gr.Blocks(title="苹果外观分选") as demo:
-        gr.Markdown("# 苹果外观分选")
+    with gr.Blocks(title="mygo · 苹果外观判定") as demo:
+        gr.Markdown("# mygo · 苹果外观判定\n拍下苹果，查看果面是否有腐烂迹象。碰伤和疮痂另作外观缺陷提示。")
         fruits = gr.State([])
         latest = gr.State(None)
 
@@ -156,17 +197,17 @@ def build_app():
             with gr.Row():
                 photo = gr.Image(type="pil", label="苹果照片", height=340, sources=["upload", "webcam"])
                 with gr.Column():
-                    photo_threshold = gr.Number(value=threshold, minimum=0, maximum=1, label="照片复检阈值")
+                    with gr.Accordion("外观缺陷实验设置", open=False):
+                        photo_threshold = gr.Number(value=threshold, minimum=0, maximum=1, label="外观缺陷阈值")
                     check_photo = gr.Button("分析照片", variant="primary")
                     photo_note = gr.Markdown()
             example_paths = []
-            for label in (0, 1):
-                subset = [row for row in photos if row["label"] == label]
-                if subset:
-                    # Show a held-out example without selecting for correct predictions.
-                    example = ROOT / subset[0]["path"]
-                    if example.is_file():
-                        example_paths.append([str(example)])
+            with (ROT_MODEL / "rot_test_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
+                samples = list(csv.DictReader(stream))
+            for subclass in ("fresh", "rot_defect", "bruise_defect"):
+                example = next((ROOT / row["path"] for row in samples if row["subclass"] == subclass), None)
+                if example and example.is_file():
+                    example_paths.append([str(example)])
             if example_paths:
                 gr.Examples(examples=example_paths, inputs=photo, label="公开留出照片")
             check_photo.click(photo_result, [photo, photo_threshold], photo_note, api_name="inspect_photo")
@@ -188,7 +229,7 @@ def build_app():
                     vt = gr.Number(value=video_threshold, minimum=0, maximum=1, label="整果复检阈值")
                     check_video = gr.Button("分析视频", variant="primary")
                 with gr.Column():
-                    best = gr.Image(type="pil", label="最高分画面", interactive=False, height=260)
+                    best = gr.Image(type="pil", label="最疑似腐烂的视角", interactive=False, height=260)
                     video_note = gr.Markdown()
             with gr.Accordion("登记实物与人工标签", open=False):
                 fruit_id = gr.Textbox(label="果实编号，如 A01")
@@ -234,11 +275,13 @@ def build_app():
                     gr.Markdown("参考标签来自发布者的 Good / Bad 分级。每组由拍摄顺序和果面特征对应的实拍照片组成。"
                                 f" 改变判定的对象有 {len(audit['changed_objects'])} 个。")
 
-        with gr.Tab("阈值实验"):
-            dataset = gr.Radio([VALIDATION_SET, PHOTO_SET, FRUIT_SET], value=VALIDATION_SET, label="计数对象")
-            slider = gr.Slider(0, 1, value=threshold, step=0.0001, label="复检阈值（分数 ≥ 阈值时复检）")
-            stat = gr.Markdown(summary(VALIDATION_SET, threshold, []))
-            curve = gr.Plot(plot(VALIDATION_SET, threshold, []),
+        with gr.Tab("ROC 与 AUC"):
+            dataset = gr.Radio([ROT_SET, VALIDATION_SET, PHOTO_SET, FRUIT_SET], value=ROT_SET, label="评估样本（其余三组评估外观缺陷）")
+            slider = gr.Slider(0, 1, value=rot_head()["threshold"], step=0.0001, label="实验判定阈值（达到阈值即判为阳性）")
+            dataset.change(lambda name: rot_head()["threshold"] if name == ROT_SET else
+                           (video_threshold if name == FRUIT_SET else threshold), dataset, slider, queue=False)
+            stat = gr.Markdown(summary(ROT_SET, rot_head()["threshold"], []))
+            curve = gr.Plot(plot(ROT_SET, rot_head()["threshold"], []),
                             label="ROC 曲线 · 红点对应当前阈值")
             for control in (dataset, slider, fruits):
                 control.change(summary, [dataset, slider, fruits], stat, queue=False)

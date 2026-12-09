@@ -1,0 +1,44 @@
+{
+  "browser": "Chromium (Microsoft Edge)",
+  "external_requests": [],
+  "built_in_samples": {
+    "fresh": {
+      "rot": 6e-05,
+      "defect": 0.00135,
+      "verdict": "未见明显腐烂",
+      "note": "当前可见果面判为外观正常。"
+    },
+    "rot": {
+      "rot": 0.99588,
+      "defect": 0.99921,
+      "verdict": "疑似烂果",
+      "note": "果面出现与腐烂样本相似的特征，建议人工复核。"
+    },
+    "bruise": {
+      "rot": 0.00039,
+      "defect": 0.58313,
+      "verdict": "未见明显腐烂",
+      "note": "检测到其他外观缺陷迹象，建议检查碰伤或疮痂。"
+    },
+    "rolling": {
+      "rot": 0.07094,
+      "defect": 0.96878,
+      "verdict": "未见明显腐烂",
+      "note": "检测到其他外观缺陷迹象，建议检查碰伤或疮痂。"
+    }
+  },
+  "retained_photo_comparison": {
+    "rot": {
+      "n": 777,
+      "decision_disagreements": [],
+      "max_abs_score_difference": 0.0007860981122623789,
+      "mean_abs_score_difference": 1.4919874883327486e-05
+    },
+    "defect": {
+      "n": 777,
+      "decision_disagreements": [],
+      "max_abs_score_difference": 0.002817897042536349,
+      "mean_abs_score_difference": 4.381513095960025e-05
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "unit": "image",
+  "positive": "rot_defect",
+  "negative": [
+    "fresh",
+    "bruise_defect",
+    "scab_defect"
+  ],
+  "count_train": 3153,
+  "threshold": 0.782,
+  "threshold_rule": "maximize validation TPR-FPR over 0:0.001:1, fewer FP then middle cutoff",
+  "manifest_sha256": "795f8d2ccd9b61d0f5273d47f6c74320a828f6b7545257ab2eaa9aed96095ad8",
+  "val": {
+    "n": 789,
+    "tn": 639,
+    "fp": 0,
+    "fn": 0,
+    "tp": 150,
+    "tpr": 1.0,
+    "fpr": 0.0,
+    "accuracy": 1.0,
+    "auc": 1.0
+  },
+  "test": {
+    "n": 777,
+    "tn": 627,
+    "fp": 0,
+    "fn": 0,
+    "tp": 150,
+    "tpr": 1.0,
+    "fpr": 0.0,
+    "accuracy": 1.0,
+    "auc": 1.0
+  },
+  "test_by_subclass": {
+    "bruise_defect": {
+      "n": 75,
+      "rot_positive": 0
+    },
+    "fresh": {
+      "n": 444,
+      "rot_positive": 0
+    },
+    "rot_defect": {
+      "n": 150,
+      "rot_positive": 150
+    },
+    "scab_defect": {
+      "n": 108,
+      "rot_positive": 0
+    }
+  }
+}

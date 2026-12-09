@@ -1,0 +1,41 @@
+# mygo 的表面腐烂判定
+
+mygo 用两个分类头分别回答“是否有表面腐烂迹象”和“是否有外观缺陷”。二者共享已有的冻结 ResNet-18，每张画面只需提取一次特征。相机视野决定了可观察的果面；肉眼看不出的内部问题没有对应的训练标签。
+
+| 输出 | 训练标签 | 验证门槛 | 面向用户的解释 |
+| --- | --- | ---: | --- |
+| 表面腐烂 | 腐烂为阳性；正常、碰伤、疮痂为阴性 | 0.782 | 疑似烂果／未见明显腐烂 |
+| 外观缺陷，照片 | 碰伤、疮痂、腐烂均为阳性 | 0.543 | 若未见腐烂而有缺陷，单独提示复核碰伤或疮痂 |
+| 外观缺陷，视频 | 逐帧计算上项分数，八帧取最高 | 0.962 | 阶段 04 的整果缺陷判定 |
+
+转动视频每个时段选一个清晰、与此前视角不同的画面，按八个腐烂分数的最大值与 **照片门槛 0.782** 比较。输出的是多视角腐烂提示。目前公开整果视频的标签仅描述一般外观缺陷，尚无独立的整果腐烂真值验证。视频证据图显示腐烂分数最高的视角。
+
+## 单图 ROC 实验
+
+以项目已有的 3,153 张训练照片拟合 StandardScaler 和逻辑回归（C=0.1），仅用 789 张验证照片选择最大 TPR−FPR 的门槛，同值时优先较少误报。最后在 777 张留出照片上固定规则。150 张腐烂图全部检出，另有 627 张非腐烂图（444 张正常、75 张碰伤、108 张疮痂），全部判为阴性。验证与测试 AUC 均为 1.000。测试正常图集中来自一个视觉序列，背景也与类别相关。外部相机画面的腐烂模型 AUC 仍待独立标注与验证。
+
+- [验证和测试指标](rot_metrics.json)
+- [留出分数与目标](rot_test_predictions.csv)
+- [验证分数与目标](rot_val_predictions.csv)
+- [浏览器与 Python 的对照记录](browser_verification.json)
+
+## 从项目根目录复现
+
+使用项目已有的 Python 环境和 01 阶段原图、02 阶段预训练权重。导出工具还需 ONNX 1.18 和 onnxscript。可把额外依赖装到临时目录。
+
+```sh
+.venv/bin/python 08-mygo应用与汇报/model/train_rot.py
+uv pip install --python .venv/bin/python --target /tmp/mygo-onnx onnx==1.18.0 onnxscript==0.7.2
+PYTHONPATH=/tmp/mygo-onnx .venv/bin/python 08-mygo应用与汇报/model/export_web.py
+uv run --no-project --with playwright python 08-mygo应用与汇报/model/verify_web.py --browser "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+```
+
+浏览器测试会启动随机端口的本机 HTTP 服务，阻断外部请求，运行内置照片、转动视频、文件上传及全部留出照片，将二元判定逐张与 Python 版比对。移动端解码器、色彩转换和选帧时刻会影响数值。模型输入使用带抗锯齿的双线性缩放，RGB 保持比例并居中补边至 224×224；浏览器为超大图先限制最长边至 4,096 像素以控制内存。视频在浏览器与 OpenCV 中分别解码和检查清晰度。
+
+## 离线资源
+
+完整安装包包含推理所需资源。应用以相对路径加载 `web/apple.onnx`、ONNX Runtime Web 1.20.1 的单线程 WASM 和 MP4Box.js 0.5.4 的 MP4 元数据读取器；对应许可随 `web/vendor` 提供。CPU 执行需要支持 WebAssembly SIMD 的浏览器和 Android System WebView。运行时只读取设备上选择的文件。
+
+三个照片示例分别取公开留出集在 fresh、rot_defect、bruise_defect 类的第一张。Healthy-Defective-Fruits 数据由 Luis Chuquim 等发布。[公开图像来源](https://github.com/luischuquim/Healthy-Defective-Fruits/tree/967ef53c60e195fcda3d64cff90d28cacfc50540/apple_images/apple_real_images)
+
+转动视频展示 Fruits-360 Apple 10 的同轴拍摄序列，作者为 Mihai Oltean。32 张图片由项目重新编码为视频，按 CC BY-SA 4.0 分享。上游标签为“明显外观缺陷”。[Fruits-360 源图](https://github.com/fruits-360/fruits-360-original-size/tree/d08d3d5b1abfdace697870b0f6aeee0a4edb74b4/Test/Apple%2010) · [许可](https://creativecommons.org/licenses/by-sa/4.0/)
