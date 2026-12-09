@@ -1,0 +1,42 @@
+{
+  "normal_n": 6,
+  "defective_n": 6,
+  "baseline": {
+    "fruits": 12,
+    "threshold": 0.962,
+    "tp": 5,
+    "fn": 1,
+    "fp": 4,
+    "tn": 2,
+    "tpr": 0.8333333333333334,
+    "fpr": 0.6666666666666666
+  },
+  "candidate": {
+    "fruits": 12,
+    "threshold": 0.929,
+    "tp": 4,
+    "fn": 2,
+    "fp": 3,
+    "tn": 3,
+    "tpr": 0.6666666666666666,
+    "fpr": 0.5
+  },
+  "delta_fp": -1,
+  "delta_fn": 1,
+  "changed_objects": [
+    "f360-apple-10-r0",
+    "f360-apple-6-r0"
+  ],
+  "observed_criterion_met": false,
+  "scope": "阶段04历史回归测试",
+  "batch_id": "stage04-historical",
+  "manifest_sha256": "98f233e3e0a8ddbb6ae25018b48160f8d18b3003f544739b5d79326e1fe89288",
+  "fingerprints": {
+    "model_weights": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+    "model_head": "f41ceaada614a581a1d885781da59ac042c5695c1ca8ed5958a128a7f29c3417",
+    "inference": "4358e457850745ac5c568acf0a38c3a25b7246377d95504b1623d106f5b98836",
+    "frame_selection": "8fc8989ae4c97d30f321fecfb28628601eb0ccd0813885d0123b0be72732fca5",
+    "evaluation": "8614a012e67523cc0006bb5f87ecbdb8c665470229739158348e595c3664f6c9"
+  },
+  "recommendation": "历史回归检查，不产生替换建议"
+}

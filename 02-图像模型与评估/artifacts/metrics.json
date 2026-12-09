@@ -1,0 +1,48 @@
+{
+  "unit": "image",
+  "threshold": 0.543,
+  "threshold_rule": "maximum validation TPR-FPR on grid 0:0.001:1; prefer fewer validation FP, then middle grid point",
+  "manifest_sha256": "795f8d2ccd9b61d0f5273d47f6c74320a828f6b7545257ab2eaa9aed96095ad8",
+  "count_train": 3153,
+  "val": {
+    "n": 789,
+    "tn": 456,
+    "fp": 0,
+    "fn": 2,
+    "tp": 331,
+    "tpr": 0.993993993993994,
+    "fpr": 0.0,
+    "accuracy": 0.9974651457541192,
+    "auc": 0.9986170380907222
+  },
+  "test": {
+    "n": 777,
+    "tn": 444,
+    "fp": 0,
+    "fn": 0,
+    "tp": 333,
+    "tpr": 1.0,
+    "fpr": 0.0,
+    "accuracy": 1.0,
+    "auc": 1.0
+  },
+  "svm_rbf_auc_test": 1.0,
+  "test_by_subclass": {
+    "bruise_defect": {
+      "n": 75,
+      "referred": 75
+    },
+    "fresh": {
+      "n": 444,
+      "referred": 0
+    },
+    "rot_defect": {
+      "n": 150,
+      "referred": 150
+    },
+    "scab_defect": {
+      "n": 108,
+      "referred": 108
+    }
+  }
+}

@@ -1,0 +1,3 @@
+fruit_id,split,media,start_s,end_s,label,truth_source,source
+F360-apple-granny-smith-1-r0,demo,../examples/apple_granny_smith_1.mp4,0,0,,,Fruits-360 original-size d08d3d5b1abfdace697870b0f6aeee0a4edb74b4/Test/apple_granny_smith_1 r0; ../examples/sources.csv
+F360-apple-red-1-r0,demo,../examples/apple_red_1.mp4,0,0,,,Fruits-360 original-size d08d3d5b1abfdace697870b0f6aeee0a4edb74b4/Test/apple_red_1 r0; ../examples/sources.csv

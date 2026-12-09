@@ -1,0 +1,41 @@
+{
+  "rule": "max(8 valid frames), >= threshold; validation maximizes Youden J, then fewer false positives and middle grid threshold",
+  "threshold": 0.962,
+  "fingerprints": {
+    "model_weights": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+    "model_head": "f41ceaada614a581a1d885781da59ac042c5695c1ca8ed5958a128a7f29c3417",
+    "inference": "4358e457850745ac5c568acf0a38c3a25b7246377d95504b1623d106f5b98836",
+    "frame_selection": "8fc8989ae4c97d30f321fecfb28628601eb0ccd0813885d0123b0be72732fca5",
+    "evaluation": "8614a012e67523cc0006bb5f87ecbdb8c665470229739158348e595c3664f6c9"
+  },
+  "validation_ids": [
+    "f360-apple-11-r0",
+    "f360-apple-12-r0",
+    "f360-apple-19-r0",
+    "f360-apple-20-r0",
+    "f360-apple-21-r0",
+    "f360-apple-22-r0",
+    "f360-apple-23-r0",
+    "f360-apple-5-r0",
+    "f360-apple-9-r0",
+    "f360-apple-crimson-snow-1-r0",
+    "f360-apple-golden-2-r0",
+    "f360-apple-golden-3-r0",
+    "f360-apple-pink-lady-1-r0"
+  ],
+  "validation_hashes": [
+    "0fe1a53fa966e493799cb64478be91f170dc02c27fd2375827aa34f15dc15f93",
+    "8c6a23efd1cebd6ee884cc5338be6ba4d06d7dc5d6c39b541d9ffc8cd7e90187",
+    "691ea39ae33297143a15aa58ef56ce88d8a53d9e438a55cd0b12c27e089aed83",
+    "76af1e36c06c23a5e203721c835d7132a51571b9c86d9d8335247d0f95a6feda",
+    "d0986c7daa798cbbe4dbdcd7089933614273a1101a53f804e0d030f8284fa762",
+    "11c01b456d139b1f081394206acb9a1eecb233530d1e5d2e02daba0674644f0a",
+    "e554178868a7e9f33281cdf51a2955280789736105bb2c77277af9894a55c27c",
+    "358f7eeb3557cab2635595c25a96255e30a07fe1507207f0d6875bda37b982ca",
+    "0c89974b955c52c544627641cefaa0e0f84f03b88e73c1e4fc467b1b855bc184",
+    "6368dad027bafb4d6ec5dfef65e7ae868d7faf40e226b05a8889b043d1497a35",
+    "e346fffbf918798c66a086ab1a212243f2255f7b80adf45c583f7ab834616d8a",
+    "9253b295422d72936e09c64297ef9d82bcf70ddc6de73fc4fa53237dc5dcce9c",
+    "8fb93f324724d4675c171f080e3efe5efdde7ab4fdb63f8be904ad2c3966f570"
+  ]
+}

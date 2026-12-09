@@ -1,0 +1,24 @@
+{
+  "manifest_sha256": "faa2493a5f63ca0b44c4fe379b37894324fd1d4c358593fbf2c57afc8386a300",
+  "manifest": "新批次数据/交接候选.csv",
+  "thresholds": [
+    0.962,
+    0.929
+  ],
+  "counts": {
+    "0": 5,
+    "1": 5
+  },
+  "objects": {
+    "fn-08df163455": "92bef1e213b63924acefb5be1c0bf16a32cd11db969ad14bb58f33628139cedf",
+    "fn-132c0afbdf": "e80659083497a419b0931a6b95fc7e1cb64b69ed127d3b1ff68c449686620abe",
+    "fn-13501ab4b9": "81e046149717a1c8c7b25e2353c5cbe3d547651886fc68192a97647e20b1fdcb",
+    "fn-288e4f6d59": "22dabfd0fba3f1ae54bd6e7d5de1462cc32b1a8ad45badfe45c652bbf5b8b638",
+    "fn-3cd022b36f": "91a27550e3cbea85c339ba62074c54ffdbbcd2342cb8c209c53cc0117ffca314",
+    "fn-5fb9affa67": "1b513dae725dccd823f36683c3aed9396e08eb7fe0ad99e98ee8df0a0ab3a09d",
+    "fn-6732385c98": "f760fdd3b42d26461ff0dfb4a2e5c2aab8d9532c4d06c3b862200cd90a7ea71e",
+    "fn-b226827c54": "dbab244baf3b0274ec89f2bf7d5b69c939dacb50918d1fbceb83ac9ea350ddba",
+    "fn-d0dc2cc38a": "0c539d85f812cfb7123721491ba58d7b46e10e4b25c388f09e02087201bbabf9",
+    "fn-dc70ae0518": "ea24dccfbbc75412f2b446bf03766ecf24bfe0956822bb0cf3f7e5260240a791"
+  }
+}

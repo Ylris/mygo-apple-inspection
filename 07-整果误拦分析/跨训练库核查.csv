@@ -1,0 +1,11 @@
+fruit_id,split,label,nearest_train_path,sample_frame,quarter_turns,mirror,closest_foreground_pixel_mae,review_or_exclude
+fn-08df163455,test,0,data/images/scab_defect/C_REAL_0248.jpg,13,1,1,40.351,0
+fn-132c0afbdf,test,1,data/images/scab_defect/C_REAL_0450.jpg,19,0,0,40.035,0
+fn-13501ab4b9,test,1,data/images/bruise_defect/M_REAL_0380.jpg,5,0,0,36.362,0
+fn-288e4f6d59,test,1,data/images/bruise_defect/M_REAL_0103.jpg,22,0,0,30.113,0
+fn-3cd022b36f,test,1,data/images/scab_defect/C_REAL_0609.jpg,22,1,1,40.143,0
+fn-5fb9affa67,test,0,data/images/bruise_defect/M_REAL_0511.jpg,7,0,1,31.699,0
+fn-6732385c98,test,1,data/images/scab_defect/C_REAL_0020.jpg,30,2,1,38.565,0
+fn-b226827c54,test,0,data/images/bruise_defect/M_REAL_0421.jpg,24,0,0,33.968,0
+fn-d0dc2cc38a,test,0,data/images/bruise_defect/M_REAL_0508.jpg,0,0,1,37.901,0
+fn-dc70ae0518,test,0,data/images/scab_defect/C_REAL_0127.jpg,12,3,1,40.979,0

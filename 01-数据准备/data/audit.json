@@ -1,0 +1,43 @@
+{
+  "source_revision": "967ef53c60e195fcda3d64cff90d28cacfc50540",
+  "split_seed": 20261209,
+  "source_images": 5000,
+  "identical_pixel_copies": 257,
+  "transform_merges": 1634,
+  "mixed_groups": 3,
+  "excluded_rows": 281,
+  "retained_rows": 4719,
+  "counts": {
+    "fresh": {
+      "train": 1600,
+      "test": 444,
+      "val": 456
+    },
+    "bruise_defect": {
+      "train": 351,
+      "test": 75,
+      "val": 75
+    },
+    "scab_defect": {
+      "train": 502,
+      "test": 108,
+      "val": 108
+    },
+    "rot_defect": {
+      "train": 700,
+      "val": 150,
+      "test": 150
+    }
+  },
+  "groups": {
+    "fresh": 5,
+    "bruise_defect": 164,
+    "scab_defect": 129,
+    "rot_defect": 313
+  },
+  "split_groups": {
+    "train": 423,
+    "val": 94,
+    "test": 94
+  }
+}

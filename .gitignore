@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+01-数据准备/data/images/
+02-图像模型与评估/artifacts/*.pth

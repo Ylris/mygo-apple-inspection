@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>苹果输送带片段 · 外观复核</title>
+<style>body{max-width:970px;margin:2rem auto;padding:0 1rem;font:17px/1.6 system-ui,sans-serif;color:#172f28;background:#f4f7f2}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px}article{background:white;border:1px solid #ced9d1;border-radius:12px;padding:16px}video{width:100%;border-radius:6px}label{display:block;margin:.5rem 0}input,select,button{font:inherit;max-width:100%}select,input{border:1px solid #879b8f;padding:5px}button{color:white;background:#145e48;border:0;border-radius:6px;padding:.55em 1em}h2{margin:0 0 .5em}#status{color:#244c3c}</style>
+<h1>输送带苹果外观复核</h1><p>请先播放两个片段，依据可见果面选择标签，并写下观察依据。若视角过少或画质不足，请选“无法判断”。同样的外观可以得到相同标签。</p>
+<form id="review"><main id="samples"></main>
+<label>复核人代号 <input required name="reviewer" maxlength="40"></label>
+<button>导出复核清单 CSV</button><p id="status" role="status"></p></form>
+<script>
+const records=[{"fruit_id": "A01", "split": "test", "media": "A01.mp4", "start_s": "0", "end_s": "0", "label": "", "truth_source": "", "source": "https://github.com/google-coral/demo-manufacturing/blob/9b2806f9d558d8ad06f951fcf8765ea097edb99c/test_data/apple.mp4#t=11.45,11.9", "object_key": "coral-video-clip-A01", "batch_id": "coral-conveyor-01"}, {"fruit_id": "A02", "split": "test", "media": "A02.mp4", "start_s": "0", "end_s": "0", "label": "", "truth_source": "", "source": "https://github.com/google-coral/demo-manufacturing/blob/9b2806f9d558d8ad06f951fcf8765ea097edb99c/test_data/apple.mp4#t=26.98,27.55", "object_key": "coral-video-clip-A02", "batch_id": "coral-conveyor-01"}];
+for (const r of records) {
+  const section = document.createElement('article');
+  section.innerHTML = '<h2></h2><video controls playsinline preload="metadata" loop muted></video><label>外观标签 <select required><option value="">请选择</option><option value="0">几乎无可见缺陷</option><option value="1">有明显可见缺陷</option><option value="?">无法判断</option></select></label><label>观察依据 <input required maxlength="160"></label>';
+  section.querySelector('h2').textContent=r.fruit_id;
+  section.querySelector('video').src=r.media;
+  document.querySelector('#samples').append(section);
+}
+const quote=v=>'"'+String(v).replaceAll('"','""')+'"';
+document.querySelector('#review').addEventListener('submit',e=>{
+  e.preventDefault();
+  const reviewer=e.target.elements.reviewer.value.trim();
+  if(!reviewer){document.querySelector('#status').textContent='请填写复核人代号。';return}
+  const date=new Date().toISOString().slice(0,10);
+  const reviewed=records.map((r,i)=>{
+    const article=document.querySelectorAll('article')[i], choice=article.querySelector('select').value;
+    const evidence=article.querySelector('input').value.trim();
+    return {...r,label:choice==='?'?'':choice, truth_source:'人工视频复核 '+reviewer+' / '+date+' / '+(choice==='?'?'无法判断：':'')+evidence};
+  });
+  const lines=[Object.keys(records[0]),...reviewed.map(r=>Object.values(r))];
+  const blob=new Blob(['\uFEFF'+lines.map(c=>c.map(quote).join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
+  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='人工复核清单.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  document.querySelector('#status').textContent='已导出。把清单和两段 MP4 放在同一目录。';
+});
+</script></html>

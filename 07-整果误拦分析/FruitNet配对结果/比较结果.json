@@ -1,0 +1,39 @@
+{
+  "normal_n": 5,
+  "defective_n": 5,
+  "baseline": {
+    "fruits": 10,
+    "threshold": 0.962,
+    "tp": 5,
+    "fn": 0,
+    "fp": 5,
+    "tn": 0,
+    "tpr": 1.0,
+    "fpr": 1.0
+  },
+  "candidate": {
+    "fruits": 10,
+    "threshold": 0.929,
+    "tp": 5,
+    "fn": 0,
+    "fp": 5,
+    "tn": 0,
+    "tpr": 1.0,
+    "fpr": 1.0
+  },
+  "delta_fp": 0,
+  "delta_fn": 0,
+  "changed_objects": [],
+  "observed_criterion_met": false,
+  "scope": "新批次配对比较",
+  "batch_id": "FruitNet-17609211-viewgroups-20261209-v1",
+  "manifest_sha256": "faa2493a5f63ca0b44c4fe379b37894324fd1d4c358593fbf2c57afc8386a300",
+  "fingerprints": {
+    "model_weights": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+    "model_head": "f41ceaada614a581a1d885781da59ac042c5695c1ca8ed5958a128a7f29c3417",
+    "inference": "4358e457850745ac5c568acf0a38c3a25b7246377d95504b1623d106f5b98836",
+    "frame_selection": "8fc8989ae4c97d30f321fecfb28628601eb0ccd0813885d0123b0be72732fca5",
+    "evaluation": "8614a012e67523cc0006bb5f87ecbdb8c665470229739158348e595c3664f6c9"
+  },
+  "recommendation": "保留基线"
+}

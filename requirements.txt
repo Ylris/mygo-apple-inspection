@@ -1,0 +1,11 @@
+# Validated on Python 3.12 (Apple Silicon).
+torch==2.15.0
+torchvision==0.29.2
+scikit-learn==1.9.1
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+Pillow==13.0.0
+matplotlib==3.11.2
+gradio==6.33.0
+opencv-python-headless==5.1.0.95

@@ -1,0 +1,3 @@
+fruit_id,split,media,start_s,end_s,label,truth_source,source,object_key,batch_id
+A01,test,A01.mp4,0,0,,,"https://github.com/google-coral/demo-manufacturing/blob/9b2806f9d558d8ad06f951fcf8765ea097edb99c/test_data/apple.mp4#t=11.45,11.9",coral-video-clip-A01,coral-conveyor-01
+A02,test,A02.mp4,0,0,,,"https://github.com/google-coral/demo-manufacturing/blob/9b2806f9d558d8ad06f951fcf8765ea097edb99c/test_data/apple.mp4#t=26.98,27.55",coral-video-clip-A02,coral-conveyor-01
