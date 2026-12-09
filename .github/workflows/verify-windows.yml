@@ -12,6 +12,8 @@ jobs:
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: '08-mygo应用与汇报/desktop'
       - name: Download the public v1.1.0 executable
         shell: pwsh
         run: |
