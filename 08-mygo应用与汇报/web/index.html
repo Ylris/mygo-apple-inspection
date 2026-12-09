@@ -7,7 +7,7 @@
 <title>mygo · 苹果品质检查</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="original.css">
-<link rel="stylesheet" href="quality.css">
+<link rel="stylesheet" href="table-inspection.css">
 </head>
 <body>
 <header><div class="bar"><b class="wordmark">mygo<span>●</span></b>
@@ -15,7 +15,7 @@
 <main>
 <section id="original-report" aria-label="模型与阈值"></section>
 <section id="quality" aria-label="品质检查" hidden></section>
-<footer><span>mygo · 苹果采购品质检查</span><details><summary>模型与样本来源</summary><p>采购模型综合果面腐烂、一般缺陷和辅助表格分。果面检测使用共享 ResNet-18 特征，甜脆辅助估计沿用 Apple Quality 表格。照片来自 Luis Chuquim 等的 Healthy-Defective-Fruits 和 Mihai Oltean 的 Fruits-360。转动素材取自 Fruits-360（CC BY-SA 4.0）与 FruitNet（CC BY 4.0）的实拍照片序列。完整署名、来源和分组依据见项目资料。</p></details></footer>
+<footer><span>mygo · 苹果采购品质检查</span><details><summary>模型与样本来源</summary><p>Apple Quality 共 4,000 条有效记录。采购初筛使用同一颗苹果的大小和重量，估计甜度、脆度及品质风险。原表的七指标实验保留作 ROC 对照。</p></details></footer>
 </main>
-<script src="vendor/ort.wasm.min.js"></script><script src="vendor/mp4box.all.min.js"></script><script type="module" src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body></html>

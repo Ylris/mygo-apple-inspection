@@ -48,14 +48,14 @@ function addWorkingPoint(svg, models) {
 
 const markup = `
   <div class="intro"><h1>模型与阈值</h1>
-    <p>ROC 图 可对照首次汇报的表格实验与本次照片实验。这里选定的模型和品质风险阈值会直接用于「品质检查」的照片和滚动视频。</p></div>
+    <p>选定模型与送检阈值后，可在「品质检查」查看同一颗苹果的预测。两组 ROC 分别使用原报告的七项指标和采购时可取得的大小、重量。</p></div>
   <article class="om-panel om-strategy">
     <h2>按采购目标选择阈值</h2>
     <div class="om-controls om-strategy-controls">
       <label>选择策略<select data-role="strategy"><option value="fpr">限制好果误报率</option><option value="cost">降低错分总代价</option></select></label>
-      <label data-role="limit-field">正常果面误报率上限（%）<input type="number" data-role="fpr-limit" min="0" max="100" step="any" value="10" required></label>
-      <label data-role="fn-field" hidden>漏掉一例缺陷的代价<input type="number" data-role="cost-fn" min="0" step="any" value="3" required></label>
-      <label data-role="fp-field" hidden>误拦一例正常的代价<input type="number" data-role="cost-fp" min="0" step="any" value="1" required></label>
+      <label data-role="limit-field">Good 误报率上限（%）<input type="number" data-role="fpr-limit" min="0" max="100" step="any" value="10" required></label>
+      <label data-role="fn-field" hidden>漏掉一颗 Bad的代价<input type="number" data-role="cost-fn" min="0" step="any" value="3" required></label>
+      <label data-role="fp-field" hidden>误拦一颗 Good的代价<input type="number" data-role="cost-fp" min="0" step="any" value="1" required></label>
     </div>
     <p class="om-note" data-role="strategy-rule"></p>
     <p class="om-error" data-role="strategy-error" role="alert" hidden></p>
@@ -65,9 +65,9 @@ const markup = `
     </div>
     <span class="om-sr" role="status" data-role="applied"></span>
     <details class="om-comparison"><summary>比较三种模型的候选阈值</summary>
-      <table class="om-table om-candidates"><thead><tr><th scope="col">模型与阈值</th><th scope="col">选择阈值 · 验证照片</th><th scope="col">固定阈值 · 测试照片</th></tr></thead>
+      <table class="om-table om-candidates"><thead><tr><th scope="col">模型与阈值</th><th scope="col">选择阈值 · 训练折外记录</th><th scope="col">固定阈值 · 留出记录</th></tr></thead>
         <tbody data-role="candidates"></tbody></table>
-    <p class="om-note om-method">遍历验证集所有可达到的阈值，同分照片一同进入阳性组。代价相同先选检出更多、再选误报更少的方案，仍相同则按模型显示顺序。选定后用独立留出照片复核。</p>
+    <p class="om-note om-method">遍历训练折外样本所有可达到的阈值，同分记录一同进入阳性组。代价相同先选检出更多、再选误报更少的方案，仍相同则按模型显示顺序。选定后用独立留出记录复核。</p>
     </details>
   </article>
   <div class="om-grid">
@@ -79,27 +79,27 @@ const markup = `
       <div class="om-range"><span data-role="range"></span><button type="button" data-role="reset">恢复该模型默认值</button></div>
       <p class="om-policy" data-role="policy-summary"></p>
       <button type="button" class="om-to-quality" data-role="inspect">用此设置检查苹果</button>
-      <p class="om-note">品质风险达到阈值就送检。照片取该图的风险，滚动视频分别取八个视角中的腐烂峰值和缺陷峰值，结合第 5 段辅助估值，经视频校正后计算一次整果风险。三个模型均输出 0–100 风险指数。SVM 用单调映射显示判别分。视频的取景、抽帧和多视角汇总会影响整果表现。</p>
+      <p class="om-note">同一颗苹果的 Size 和 Weight 先用于估计甜度和脆度，再计算 0–100 分的 Bad 风险。达到阈值时送检。SVM 的分数由判别值单调换算，适合比较排序。</p>
     </article>
     <article class="om-panel"><h2 data-role="roc-heading" tabindex="-1">三模型 ROC 对比</h2>
       <div class="om-roc-switch" role="group" aria-label="ROC 数据来源">
         <button type="button" data-role="table-button" aria-pressed="true" aria-controls="table-roc">原报告 · 表格</button>
-        <button type="button" data-role="photo-button" aria-pressed="false" aria-controls="photo-roc">照片检测</button>
+        <button type="button" data-role="screening-button" aria-pressed="false" aria-controls="screening-roc">无损指标</button>
       </div>
       <section id="table-roc" data-role="table-pane" aria-label="原报告表格 ROC">
         <p class="om-note" data-role="table-source"></p>
         <svg class="om-chart" data-role="table-plot" viewBox="0 0 435 290" role="img" aria-label="首次汇报 Apple Quality 表格模型的 ROC 曲线与当前操作点"></svg>
         <div class="om-legend" data-role="table-legend"></div>
         <p class="om-operating" data-role="table-operating"></p>
-        <p class="om-note">拖动阈值，圆点会沿所选表格模型的曲线移动。两种逻辑回归按 Bad 概率换算成百分制；SVM 的原始判别分经 sigmoid 映射，0 对应 50 分。切到「照片检测」可看实际送检表现。</p>
+        <p class="om-note">拖动阈值，圆点会沿所选表格模型的曲线移动。两种逻辑回归按 Bad 概率换算成百分制；SVM 的原始判别分经 sigmoid 映射，0 对应 50 分。切到「无损指标」可看实际送检表现。</p>
       </section>
-      <section id="photo-roc" data-role="photo-pane" aria-label="照片检测 ROC" hidden>
-      <p class="om-note" data-role="photo-source"></p>
+      <section id="screening-roc" data-role="screening-pane" aria-label="无损指标 ROC" hidden>
+      <p class="om-note" data-role="screening-source"></p>
       <svg class="om-chart" data-role="plot" viewBox="0 0 435 290" role="img" aria-label="三种模型的 ROC 曲线与当前操作点"></svg>
       <div class="om-legend" data-role="legend"></div>
       <p class="om-operating" data-role="operating"></p>
-      <table class="om-table"><caption>当前图像模型在留出照片上的混淆矩阵</caption><thead><tr><th>样本标签</th><th scope="col">送检</th><th scope="col">通过</th></tr></thead>
-        <tbody><tr><th scope="row">有缺陷</th><td data-role="tp"></td><td data-role="fn"></td></tr><tr><th scope="row">正常</th><td data-role="fp"></td><td data-role="tn"></td></tr></tbody></table></section>
+      <table class="om-table"><caption>当前无损指标模型在留出记录上的混淆矩阵</caption><thead><tr><th>样本标签</th><th scope="col">送检</th><th scope="col">通过</th></tr></thead>
+        <tbody><tr><th scope="row">Bad</th><td data-role="tp"></td><td data-role="fn"></td></tr><tr><th scope="row">Good</th><td data-role="fp"></td><td data-role="tn"></td></tr></tbody></table></section>
     </article>
   </div>
   <details data-role="reference" class="om-panel om-list"><summary>首次汇报参考 · 三个表格模型与 800 条品质记录</summary></details>
@@ -132,19 +132,19 @@ function initialize(container, data, table) {
   let active, cutoff;
   const tableCurves = table.models.map((_, i) => operatingPoints(table.rows, i, [-Infinity, Infinity]));
   buildChart(fields['table-plot'], table, tableCurves, 'Good 误报率', 'Bad 检出率');
-  buildChart(fields.plot, data, testPoints, '正常果面误报率', '缺陷检出率');
+  buildChart(fields.plot, data, testPoints, 'Good 误报率', 'Bad 检出率');
   const moveTableDot = addWorkingPoint(fields['table-plot'], table.models);
   const moveDot = addWorkingPoint(fields.plot, data.models);
   const bad = tableCurves[0][0].fn;
   fields['table-source'].textContent = `首次汇报 · Apple Quality 七项表格指标。留出 ${table.rows.length} 条，${bad} 条 Bad、${table.rows.length - bad} 条 Good。`;
-  fields['photo-source'].textContent = `照片检测 · 留出 ${rows.length} 张，${positives} 张有可见缺陷、${rows.length - positives} 张正常。三条 ROC 在这批照片上重合；圆点标出当前送检阈值。`;
+  fields['screening-source'].textContent = `大小、重量与估计甜脆 · 独立留出 ${rows.length} 颗，其中 ${positives} 颗 Bad、${rows.length - positives} 颗 Good。圆点标出当前送检阈值。`;
   function showRoc(source) {
-    for (const key of ['photo', 'table']) {
+    for (const key of ['screening', 'table']) {
       fields[key + '-pane'].hidden = source !== key;
       fields[key + '-button'].setAttribute('aria-pressed', String(source === key));
     }
   }
-  for (const key of ['photo', 'table']) fields[key + '-button'].onclick = () => showRoc(key);
+  for (const key of ['screening', 'table']) fields[key + '-button'].onclick = () => showRoc(key);
   function addLegend(legend, models) {
     models.forEach((m, i) => {
       const item = document.createElement('span');
@@ -230,8 +230,8 @@ function initialize(container, data, table) {
     const read = role => fields[role].valueAsNumber;
     const limit = read('fpr-limit'), fn = read('cost-fn'), fp = read('cost-fp');
     const rule = byCost
-      ? '累计漏检数 × 漏检代价 + 误报数 × 误报代价，选择验证集总代价最低的方案。'
-      : '在验证集误报率不超过上限的方案中，优先选检出缺陷最多的阈值，再选误报最少的阈值。';
+      ? '累计漏检数 × 漏检代价 + 误报数 × 误报代价，选择训练折外样本总代价最低的方案。'
+      : '在训练折外样本误报率不超过上限的方案中，优先选检出 Bad 最多的阈值，再选误报最少的阈值。';
     fields['strategy-rule'].textContent = rule;
     const error = byCost
       ? (![fn, fp].every(n => Number.isFinite(n) && n >= 0) || (fn === 0 && fp === 0)
@@ -283,10 +283,10 @@ function initialize(container, data, table) {
     fields.recommendation.textContent = '推荐 ' + model.name + '　阈值 ' + cutLabel(best.cut);
     fields.recommendation.title = '精确阈值 ' + best.cut;
     fields['recommendation-detail'].textContent = byCost
-      ? '验证集总代价 ' + costText(best.cost, costs.decimals) + '（' + data.validation.length + ' 条）。留出总代价 '
+      ? '训练折外样本总代价 ' + costText(best.cost, costs.decimals) + '（' + data.validation.length + ' 条）。留出总代价 '
         + costText(costs.fn * BigInt(test.fn) + costs.fp * BigInt(test.fp), costs.decimals) + '（' + rows.length + ' 条）。'
-      : '验证集检出率 ' + percent(best.tp, best.tp + best.fn) + '、误报率 ' + percent(best.fp, best.fp + best.tn)
-        + '。留出检出率 ' + percent(test.tp, test.tp + test.fn) + '、误报率 ' + percent(test.fp, test.fp + test.tn) + '。';
+      : '训练折外样本检出率 ' + percent(best.tp, best.tp + best.fn) + '、误报率 ' + percent(best.fp, best.fp + best.tn)
+        + '。独立留出检出率 ' + percent(test.tp, test.tp + test.fn) + '、误报率 ' + percent(test.fp, test.fp + test.tn) + '。';
     if (!byCost && 100 * test.fp / (test.fp + test.tn) > limit) {
       fields['limit-warning'].hidden = false;
       const metLimit = result.candidates.filter(c => {
@@ -315,7 +315,7 @@ function initialize(container, data, table) {
     setSettings(data.models[recommendation.model].id,recommendation.cut);
     fields['roc-heading'].focus({preventScroll: true});
     fields['roc-heading'].scrollIntoView({block: 'start'});
-    fields.applied.textContent = '推荐已应用。下方品质检查、留出集混淆矩阵和 ROC 操作点已更新。';
+    fields.applied.textContent = '推荐已应用。品质检查、留出集混淆矩阵和 ROC 操作点已更新。';
   });
   fields.model.onchange=()=>{
     const model=data.models.find(m=>m.id===fields.model.value);
@@ -334,6 +334,6 @@ function initialize(container, data, table) {
     try {await mountTableReference(reference);}
     catch {refLoaded=false;reference.querySelector('[role=status]')?.remove();const note=document.createElement('p');note.setAttribute('role','status');note.textContent='表格未能载入，可收起后重试。';reference.append(note);}
   };
-  fields.source.textContent='训练集 '+data.counts.train+' 张，验证集 '+data.validation.length+' 张，独立留出 '+rows.length+' 张，其中 '+positives+' 张有可见缺陷、'+(rows.length-positives)+' 张正常。阳性标签包括腐烂、碰伤和疮痂。测试集中的正常图像来自同一视觉序列。';
+  fields.source.textContent='Apple Quality 共 '+(data.counts.train+rows.length)+' 条有效记录。用 '+data.validation.length+' 条训练折外预测比较阈值，再用 '+rows.length+' 条独立留出记录复核。Bad 为阳性。';
   observeSettings(syncControls);refreshStrategy();
 }

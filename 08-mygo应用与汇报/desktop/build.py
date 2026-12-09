@@ -21,7 +21,9 @@ def build(tmp, output, go):
     src = tmp / "src"
     src.mkdir()
     shutil.copy(HERE / "main.go", src)
-    shutil.copytree(HERE.parent / "web", src / "web")
+    (src / "web").mkdir()
+    for name in (HERE.parent / "app-web-files.txt").read_text().splitlines():
+        shutil.copy2(HERE.parent / "web" / name, src / "web" / name)
     index = src / "web/index.html"
     heartbeat = '<script>setInterval(()=>fetch("/_mygo_alive").catch(()=>{}),60000)</script>'
     index.write_text(index.read_text().replace("</body>", heartbeat + "</body>"))
@@ -34,7 +36,7 @@ def build(tmp, output, go):
     shutil.copy(HERE / "verify-macos.js", resources)
     info = dict(CFBundleName="mygo", CFBundleDisplayName="mygo", CFBundleExecutable="mygo",
                 CFBundleIdentifier="io.github.ylris.mygo.apple", CFBundlePackageType="APPL",
-                CFBundleShortVersionString="1.3.3", CFBundleVersion="8",
+                CFBundleShortVersionString="1.4.1", CFBundleVersion="10",
                 LSMinimumSystemVersion="14.0", NSHighResolutionCapable=True,
                 NSAppTransportSecurity={"NSAllowsLocalNetworking":True})
     (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))

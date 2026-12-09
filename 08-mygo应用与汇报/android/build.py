@@ -37,8 +37,21 @@ def signing_key():
 
 
 def build():
-    if not (WEB / "index.html").is_file():
-        raise SystemExit(f"Missing web entry point: {WEB}")
+    assets = {}
+    manifest = ROOT.parent / "app-web-files.txt"
+    for line in manifest.read_text(encoding="utf-8").splitlines():
+        name = line.strip()
+        if not name or name.startswith("#"):
+            continue
+        relative = Path(name)
+        if relative.is_absolute() or ".." in relative.parts or name != relative.as_posix() or name in assets:
+            raise ValueError(f"Invalid or duplicate web asset in {manifest.name}: {name}")
+        path = WEB / relative
+        if WEB not in path.resolve().parents or not path.is_file():
+            raise ValueError(f"Missing or invalid web asset: {path}")
+        assets[name] = path
+    if "index.html" not in assets:
+        raise ValueError(f"Missing index.html in {manifest.name}")
     signing_key()
     with tempfile.TemporaryDirectory(prefix="mygo-android-") as temp:
         dest = Path(temp)
@@ -50,8 +63,6 @@ def build():
         run(TOOLS / "aapt2", "compile", "--dir", ROOT / "res", "-o", dest / "res.zip")
         unsigned = dest / "unsigned.apk"
         run(TOOLS / "aapt2", "link", "-I", API, "--manifest", ROOT / "AndroidManifest.xml", "-o", unsigned, dest / "res.zip")
-        assets = {path.relative_to(WEB).as_posix(): path for path in sorted(WEB.rglob("*"))
-                  if path.is_file() and all(not p.startswith(".") for p in path.relative_to(WEB).parts)}
         with ZipFile(unsigned, "a", compression=ZIP_STORED) as apk:
             apk.write(dest / "classes.dex", "classes.dex")
             for relative, asset in assets.items():

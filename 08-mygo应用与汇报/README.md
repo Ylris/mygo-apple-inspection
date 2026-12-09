@@ -1,3 +1,13 @@
+# mygo · Apple Quality 无损指标评分
+
+
+mygo 1.4.1 仅使用 Apple Quality。从「品质检查」选取真实训练记录，按 Size、Weight 估计甜度和脆度，查看三模型的 Bad 风险与阈值判定。训练样本使用折外预测，800 条留出记录单独验证。源码目录的 `web/index.html` 是当前网页入口。
+
+[三平台安装与操作](版本说明.md) · [模型方法与实测结果](model/无损指标两阶段模型.md) · [汇报 PPT](mygo-苹果外观判定与ROC汇报.pptx) · [Word 报告](mygo-二次汇报报告.docx)
+
+
+## 早期版本与实验记录
+
 # mygo 采购课堂演示
 
 [下载安装](版本说明.md) · [修订版 PPT](mygo-苹果外观判定与ROC汇报.pptx) · [修订版 Word](mygo-二次汇报报告.docx)

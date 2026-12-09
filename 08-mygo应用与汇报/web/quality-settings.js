@@ -1,7 +1,11 @@
 // A single deployed policy is shared by both views. Only the model key and its cut survive reloads.
-import {loadQualityModels} from './quality-risk.js';
+async function loadQualityModels() {
+  const response = await fetch(new URL('./nondestructive-models.json', import.meta.url));
+  if (!response.ok) throw Error('Apple Quality 评分数据未能加载。');
+  return response.json();
+}
 
-const KEY = 'mygo.quality-policy';
+const KEY = 'mygo.apple-quality-table-policy';
 const SCHEMA = 1;
 let ready, bundle, current;
 const listeners = new Set();

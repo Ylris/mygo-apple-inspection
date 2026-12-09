@@ -1,91 +1,78 @@
 (async () => {
-    const el = selector => document.querySelector(selector);
-    async function wait(check, message) {
-        for (let i=0;i<900;i++) {
-            if (check()) return;
-            await new Promise(resolve=>setTimeout(resolve,100));
+    const field = name => document.querySelector('[data-role="' + name + '"]');
+    const q = name => document.getElementById('q-' + name);
+    const check = (value, message) => { if (!value) throw Error(message); };
+    const wait = async (test, message) => {
+        for (let i = 0; i < 250; i++) {
+            if (test()) return;
+            await new Promise(resolve => setTimeout(resolve, 80));
         }
         throw Error(message);
-    }
-    function set(input,value,event='input') {
-        input.value=String(value);
-        input.dispatchEvent(new Event(event,{bubbles:true}));
-    }
-    const field=role=>el('[data-role="'+role+'"]');
-    const risk=()=>Number(el('#q-score').dataset.raw);
-    const state=()=>el('#q-result').dataset.state;
-    const ready=()=>el('#q-score')?.hasAttribute('data-raw') && !el('#q-visual').hidden;
-    const selected=[];
-    await wait(()=>field('model')?.options.length===3,'Models did not load');
-    const table=field('table-pane'), photos=field('photo-pane');
-    if(table.hidden || !photos.hidden || !table.querySelector('circle') ||
-       !['0.8241','0.9441','0.9620'].every(v=>field('table-legend').textContent.includes(v)) ||
-       new Set([...table.querySelectorAll('path')].map(p=>p.getAttribute('d'))).size!==3)
-        throw Error('Original report ROC did not load as the default comparison');
-    const before=[field('model').value,field('cut').value].join('/');
-    field('photo-button').click();
-    if(photos.hidden || !table.hidden || field('legend').textContent.match(/1[.]0000/g)?.length!==3 ||
-       !photos.querySelector('circle') || !field('photo-source').textContent.includes('777'))
-        throw Error('Photo ROC source or working point incorrect');
-    field('table-button').click();
-    if(before!==[field('model').value,field('cut').value].join('/'))throw Error('ROC view changed the active policy');
-    const marker=table.querySelector('circle');
-    const atPoint=(fp,tp)=>Math.abs(+marker.getAttribute('cx')-(59+350*fp/401))<0.001 &&
-        Math.abs(+marker.getAttribute('cy')-(242-215*tp/399))<0.001;
-    for(const [key,fp,tp] of [["linear", 78, 280], ["quadratic", 47, 343], ["svm", 43, 362]]) {
-        set(field('model'),key,'change');
-        set(field('slider'),50);
-        if(table.hidden || !atPoint(fp,tp))throw Error('Incorrect original model ROC point at 50: '+key);
-        set(field('slider'),0);
-        if(!atPoint(401,399))throw Error('All-positive endpoint missing');
-        set(field('slider'),100);
-        if(!atPoint(0,0))throw Error('All-negative endpoint missing');
-    }
-    for (const mode of ['fpr','cost']) {
-        set(field('strategy'),mode,'change');
-        const best=field('candidates').querySelector('[data-best="true"]');
-        if(!best)throw Error('Missing validation-set recommendation');
+    };
+    const set = (input, value, event = 'input') => {
+        input.value = String(value);
+        input.dispatchEvent(new Event(event, {bubbles: true}));
+    };
+    const selectId = id => {
+        q('id-search').value = String(id);
+        q('find').click();
+    };
+    const summary = [];
+    await wait(() => field('model')?.options.length === 3, 'Quality models did not load');
+    check(!field('table-pane').hidden && field('screening-pane').hidden, 'Original ROC was not the default');
+    check(['0.8241', '0.9441', '0.9620'].every(v => field('table-legend').textContent.includes(v)), 'Original ROC AUC mismatch');
+    field('screening-button').click();
+    check(!field('screening-pane').hidden && ['0.6786', '0.7048', '0.6957'].every(v => field('legend').textContent.includes(v)), 'Nondestructive ROC AUC mismatch');
+    for (const mode of ['fpr', 'cost']) {
+        set(field('strategy'), mode, 'change');
+        const best = field('candidates').querySelector('[data-best="true"]');
+        check(best, 'No recommendation for ' + mode);
         field('apply-recommendation').click();
-        if(table.hidden || field('model').value!==best.dataset.model || +field('cut').value!==+best.dataset.cut ||
-            +field('fp').textContent!==+best.dataset.testFp)throw Error('Recommendation not reflected in test ROC');
+        check(field('model').value === best.dataset.model && +field('cut').value === +best.dataset.cut, 'Recommendation not applied');
+        for (const name of ['tp', 'fp', 'tn', 'fn'])
+            check(+field(name).textContent === +best.getAttribute('data-test-' + name), 'Incorrect held-out ' + name);
     }
-    set(field('model'),'linear','change');field('reset').click();
-    el('#quality-tab').click();await wait(ready,'No initial risk');
-    if (el('#q-scale, #q-auto, #q-run') || el('#q-model').value!=='linear' || +el('#q-threshold').value!==+field('cut').value)
-        throw Error('Shared defaults or automatic measurement missing');
-    if(el('[data-q-example="golden"]') || !el('[data-q-example="fresh"][aria-pressed="true"]'))
-        throw Error('Unexpected default apple or retired sample');
-    for (const key of ['fresh','rot','bruise','healthy-turn','rolling','damaged-turn']) {
-        el('[data-q-example="'+key+'"]').click();await wait(ready,key+' incomplete');
-        const atDefault=risk();
-        if(!Number.isFinite(atDefault) || (state()==='good')!==(atDefault<+el('#q-threshold').value))throw Error('Decision and risk disagree');
-        if(key==='fresh' && atDefault>=50 || key==='rot' && (atDefault<50 || !el('#q-verdict').textContent.includes('腐烂')))throw Error('Fresh/rotten regression');
-        for(const id of ['sweetness','crunchiness']) if(!Number.isFinite(parseFloat(el('#q-result #q-'+id).textContent)))throw Error('Missing estimate');
-        if(['healthy-turn','rolling','damaged-turn'].includes(key) && document.querySelectorAll('#q-frame-scores tr').length!==8)throw Error('Video sampling incomplete');
-        if(key==='rot' || key==='damaged-turn') {
-            const name=el('#q-filename').textContent;
-            set(el('#q-threshold'),100);
-            if(state()!=='good' || risk()!==atDefault || !el('#q-refresh-status').textContent.includes('新阈值'))
-                throw Error('Cutoff did not immediately update the current apple');
-            el('#q-refresh').click();
-            if(!el('#q-refresh').disabled || ready())throw Error('Refresh did not start a new inspection');
-            await wait(()=>ready() && !el('#q-refresh').disabled,'Refresh did not finish');
-            if(el('#q-filename').textContent!==name || !el('#q-refresh-status').textContent.includes('已按当前参数重新检测') ||
-               +el('#q-threshold').value!==100 || state()!=='good' ||
-               key==='damaged-turn' && document.querySelectorAll('#q-frame-scores tr').length!==8)
-                throw Error('Refresh lost the source, evidence or policy');
-            el('#q-reset').click();
-        }
-        selected.push([key,atDefault,el('#q-verdict').textContent]);
+    set(field('model'), 'linear', 'change');
+    field('reset').click();
+    document.getElementById('quality-tab').click();
+    await wait(() => !!q('record-id')?.dataset.id && q('model')?.options.length === 3, 'Apple records did not load');
+    check(!document.querySelector('input[type=file],video,img[src*="examples/"]'), 'Unexpected photo workflow');
+    selectId(0);
+    check(q('cohort').value === 'train' && q('position').textContent.endsWith('/ 3200'), 'Incorrect training cohort');
+    check(q('size').textContent === '-3.97' && q('weight').textContent === '-2.51' &&
+        q('sweetness').textContent === '0.99' && q('crunchiness').textContent === '0.33', 'Incorrect training inputs or estimates');
+    q('truth').open = true;
+    check(q('actual-sweetness').textContent === '5.35' && q('actual-crunchiness').textContent === '-1.01' &&
+        q('actual-label').textContent === 'Good', 'Incorrect original training truth');
+    summary.push(['train', 0, q('score').textContent, q('actual-label').textContent]);
+    selectId(5);
+    check(q('cohort').value === 'test' && q('position').textContent.endsWith('/ 800') &&
+        q('record-id').dataset.id === '5', 'Cross-cohort lookup failed');
+    check(q('actual-label').textContent === 'Bad' && q('actual-sweetness').textContent === '-1.91' &&
+        q('actual-crunchiness').textContent === '-0.56', 'Incorrect original held-out truth');
+    check(q('sweetness').textContent === '0.57' && q('crunchiness').textContent === '0.49', 'Incorrect held-out estimates');
+    for (const [key, cut, risk] of [['linear', 49.4, 67.31], ['quadratic', 47.6, 73.63], ['svm', 43.8, 73.28]]) {
+        document.getElementById('original-report-tab').click();
+        set(field('model'), key, 'change');
+        field('reset').click();
+        document.getElementById('quality-tab').click();
+        check(q('model').value === key && +q('cutoff').textContent === cut && +q('score').textContent === risk &&
+            q('result').dataset.state === 'review', 'Selected model did not regrade A_id 5: ' + key);
+        summary.push(['test', 5, key, risk, cut]);
     }
-    el('#original-report-tab').click();set(field('model'),'quadratic','change');set(field('cut'),100);
-    el('#quality-tab').click();
-    if(el('#q-model').value!=='quadratic' || +el('#q-threshold').value!==100 || state()!=='good')throw Error('First page did not regrade the current video');
+    set(q('threshold'), 100);
+    check(q('verdict').textContent === '初筛通过', 'Maximum threshold was not applied');
+    document.getElementById('original-report-tab').click();
+    check(+field('cut').value === 100 && +field('tp').textContent === 0, 'Inspection cutoff did not return to the ROC');
+    set(field('cut'), 0);
+    document.getElementById('quality-tab').click();
+    check(+q('cutoff').textContent === 0 && q('verdict').textContent === '送检复核', 'Minimum threshold was not applied');
+    q('refresh').click();
+    check(q('refresh-status').textContent.includes('A_id 5'), 'Regrade lost the selected record');
+    selectId(99999);
+    check(!q('search-note').hidden && q('record-id').dataset.id === '5', 'Invalid A_id replaced the current record');
+    set(q('model'), 'linear', 'change');
+    q('reset').click();
     field('table-button').click();
-    set(el('#q-threshold'),0);
-    if(state()==='good')throw Error('Detection page cutoff ignored');
-    el('#original-report-tab').click();
-    if(table.hidden || +field('cut').value!==0 || +field('fn').textContent!==0)throw Error('Cutoff did not return to first page');
-    set(field('model'),'linear','change');field('reset').click();
-    return JSON.stringify(selected);
+    return JSON.stringify(summary);
 })()
