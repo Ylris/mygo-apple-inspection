@@ -21,8 +21,9 @@
     field('reset').click();
     el('#quality-tab').click();
     await waitFor(()=>el('[data-q-example="fresh"]') && el('#q-result').dataset.state==='review','Default example failed');
+    if (el('#q-scale, #q-auto, #q-run, #q-image[tabindex]')) throw Error('Unexpected manual fruit selection');
     const output = [];
-    for (const [key,state] of [['fresh','good'],['rot','bad'],['bruise','review'],['healthy-turn','good'],['rolling','review']]) {
+    for (const [key,state] of [['fresh','good'],['rot','bad'],['bruise','review'],['healthy-turn','good'],['rolling','review'],['damaged-turn','review']]) {
         el('[data-q-example="'+key+'"]').click();
         await waitFor(()=>el('#q-result').dataset.state===state && !el('#q-visual').hidden, key+' quality result incorrect');
         if (key==='rot' && !el('#q-verdict').textContent.includes('疑似腐烂')) throw Error('Rot evidence missing');
@@ -31,7 +32,7 @@
             if (el('#q-result').dataset.state!=='bad') throw Error('Quality threshold not applied');
             el('#q-reset').click();
         }
-        if (['healthy-turn','rolling'].includes(key)) {
+        if (['healthy-turn','rolling','damaged-turn'].includes(key)) {
             const frames=[...document.querySelectorAll('#q-frame-scores tr')];
             if(frames.length!==8 || !(parseFloat(frames[7].cells[1].textContent)>parseFloat(frames[0].cells[1].textContent))) throw Error('Whole video evidence missing');
         }

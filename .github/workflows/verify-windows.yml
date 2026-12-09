@@ -14,11 +14,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: '08-mygo应用与汇报/desktop'
-      - name: Download the public v1.1.0 executable
+      - name: Download the public v1.1.1 executable
         shell: pwsh
         run: |
-          curl.exe --fail --retry 3 -L -o mygo.exe https://github.com/Ylris/mygo-apple-inspection/releases/download/v1.1.0/mygo.exe
-          curl.exe --fail --retry 3 -L -o checks.txt https://github.com/Ylris/mygo-apple-inspection/releases/download/v1.1.0/SHA256SUMS.txt
+          curl.exe --fail --retry 3 -L -o mygo.exe https://github.com/Ylris/mygo-apple-inspection/releases/download/v1.1.1/mygo.exe
+          curl.exe --fail --retry 3 -L -o checks.txt https://github.com/Ylris/mygo-apple-inspection/releases/download/v1.1.1/SHA256SUMS.txt
           $record = Get-Content checks.txt | Where-Object { $_ -match '  mygo\.exe$' }
           if (-not $record -or ((Get-FileHash mygo.exe -Algorithm SHA256).Hash -ne $record.Substring(0,64))) { throw "Checksum mismatch" }
       - uses: actions/setup-python@v5

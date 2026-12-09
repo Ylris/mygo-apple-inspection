@@ -1,5 +1,4 @@
-// Draft a fruit outline from a connected foreground component. The operator
-// confirms or redraws the ellipse before using the photograph for grading.
+// Locate the fruit from the connected foreground; return null when detection fails.
 export function suggestRegion(pixels) {
   const {data,width:w,height:h} = pixels;
   const sw = Math.min(150,w), sh = Math.max(1,Math.round(h*sw/w));
@@ -39,7 +38,7 @@ export function suggestRegion(pixels) {
     if (end<.028*grid.length || end>.9*grid.length || width<.1 || height<.1 || fill<.32 || score<=bestScore) continue;
     bestScore=score;best={x:cx,y:cy,rx:width/2,ry:height/2};
   }
-  return {automatic:!!best, region:best || {x:.5,y:.5,rx:.32,ry:.34}};
+  return best;
 }
 
 export function srgbToLab(rgb) {
