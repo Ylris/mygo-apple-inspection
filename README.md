@@ -2,7 +2,7 @@
 
 采购验收员拍一张苹果照片，或录下一颗苹果滚过镜头的过程。mygo 在本机显示「疑似烂果」或「未见明显腐烂」。碰伤、疮痂等外观缺陷可单独触发复检提示。
 
-**下载安装**　[macOS / Windows / Android 下载与安装说明](https://github.com/Ylris/mygo-apple-inspection/releases/latest) · [二次汇报 PPT](08-mygo应用与汇报/mygo-苹果外观判定与ROC汇报.pptx) · [首次汇报与这次修改的关系](08-mygo应用与汇报/README.md)
+**下载安装**　[macOS / Windows / Android 下载与安装说明](https://github.com/Ylris/mygo-apple-inspection/releases/latest) · [二次汇报 PPT](08-mygo应用与汇报/mygo-苹果外观判定与ROC汇报.pptx) · [修订版报告](08-mygo应用与汇报/mygo-二次汇报报告.docx) · [首次汇报与这次修改的关系](08-mygo应用与汇报/README.md)
 
 **课堂演示**　打开 mygo，依次点「正常果」「腐烂果」「碰伤果」，再选「转动视频」。进入「验证结果」可查看腐烂分类器的留出 ROC。如果要演示拖动阈值如何改变误拦、漏检，使用本机 [Python 交互演示](03-交互演示/README.md)。之前的 [离线汇报页](06-汇报交付/现场汇报.html) 和 [操作录屏](06-汇报交付/现场操作录屏.mp4) 记录了外观缺陷版本。
 

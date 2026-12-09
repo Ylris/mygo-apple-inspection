@@ -27,6 +27,8 @@ PHOTO_SET = "公开测试照片"
 VALIDATION_SET = "公开验证照片"
 ROT_SET = "腐烂判定 · 留出测试照片"
 ROT_MODEL = ROOT / "08-mygo应用与汇报/model"
+WAIT_PHOTO = "选择一张苹果照片，再点击「判定苹果外观」。"
+WAIT_VIDEO = "上传或选择单果视频，再点击「判定滚动苹果」。"
 FRUIT_SET = "本场实物苹果"
 UPLOAD = "上传实物视频"
 EXAMPLE_VIDEOS = {
@@ -195,12 +197,13 @@ def build_app():
 
         with gr.Tab("照片筛查"):
             with gr.Row():
-                photo = gr.Image(type="pil", label="苹果照片", height=340, sources=["upload", "webcam"])
+                photo = gr.Image(type="pil", label="拍照或上传一张苹果照片", height=340, sources=["upload", "webcam"])
                 with gr.Column():
+                    check_photo = gr.Button("判定苹果外观", variant="primary")
+                    photo_note = gr.Markdown(WAIT_PHOTO, label="外观判定", show_label=True,
+                                             elem_classes=["apple-result"])
                     with gr.Accordion("外观缺陷实验设置", open=False):
                         photo_threshold = gr.Number(value=threshold, minimum=0, maximum=1, label="外观缺陷阈值")
-                    check_photo = gr.Button("分析照片", variant="primary")
-                    photo_note = gr.Markdown()
             example_paths = []
             with (ROT_MODEL / "rot_test_predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
                 samples = list(csv.DictReader(stream))
@@ -211,8 +214,8 @@ def build_app():
             if example_paths:
                 gr.Examples(examples=example_paths, inputs=photo, label="公开留出照片")
             check_photo.click(photo_result, [photo, photo_threshold], photo_note, api_name="inspect_photo")
-            photo.change(lambda: "", outputs=photo_note, queue=False)
-            photo_threshold.change(lambda: "", outputs=photo_note, queue=False)
+            photo.change(lambda: WAIT_PHOTO, outputs=photo_note, queue=False)
+            photo_threshold.change(lambda: WAIT_PHOTO, outputs=photo_note, queue=False)
 
         with gr.Tab("滚动视频"):
             gr.Markdown("每段视频只拍一颗滚动的苹果。请选定果面清晰可见的时段，程序分 8 段取帧，以最高缺陷分数决定是否复检。")
@@ -223,14 +226,16 @@ def build_app():
                     if video_options:
                         gr.Markdown("Fruits-360 的每段短片来自一个对象的实拍旋转序列。分析完成后可对照作者的外观标注。")
                     video = gr.Video(label="单果视频", sources=["upload"], height=260)
-                    with gr.Row():
-                        start = gr.Number(value=0, minimum=0, label="开始秒数")
-                        end = gr.Number(value=0, minimum=0, label="结束秒数（0 为片尾）")
-                    vt = gr.Number(value=video_threshold, minimum=0, maximum=1, label="整果复检阈值")
-                    check_video = gr.Button("分析视频", variant="primary")
+                    check_video = gr.Button("判定滚动苹果", variant="primary")
+                    with gr.Accordion("选取视频时段与实验设置", open=False):
+                        with gr.Row():
+                            start = gr.Number(value=0, minimum=0, label="开始秒数")
+                            end = gr.Number(value=0, minimum=0, label="结束秒数（0 为片尾）")
+                        vt = gr.Number(value=video_threshold, minimum=0, maximum=1, label="整果外观缺陷阈值")
                 with gr.Column():
+                    video_note = gr.Markdown(WAIT_VIDEO, label="外观判定", show_label=True,
+                                             elem_classes=["apple-result"])
                     best = gr.Image(type="pil", label="最疑似腐烂的视角", interactive=False, height=260)
-                    video_note = gr.Markdown()
             with gr.Accordion("登记实物与人工标签", open=False):
                 fruit_id = gr.Textbox(label="果实编号，如 A01")
                 label = gr.Radio(["外观正常", "有可见缺陷"], label="人工检查结果")
@@ -243,7 +248,7 @@ def build_app():
             check_video.click(video_result, [video, start, end, vt, source], [best, video_note, latest],
                               api_name="inspect_video")
             for field in (source, video, start, end, vt):
-                field.change(lambda: (None, "", None), outputs=[best, video_note, latest], queue=False)
+                field.change(lambda: (None, WAIT_VIDEO, None), outputs=[best, video_note, latest], queue=False)
             record.click(add_fruit, [fruit_id, label, latest, fruits], [fruits, record_note])
             export.click(export_fruit, fruits, file_out)
 
@@ -297,6 +302,13 @@ if __name__ == "__main__":
     os.chdir(ROOT)
     theme = gr.themes.Soft(primary_hue="emerald", neutral_hue="stone",
                            font=["system-ui", "sans-serif"])
-    build_app().launch(server_name="127.0.0.1", server_port=args.port, share=False,
+    css = """
+    .gradio-container { max-width: 1120px !important; margin: auto; }
+    .apple-result { padding: 1.35rem !important; border: 1px solid var(--border-color-primary);
+                    border-radius: 12px; background: var(--block-background-fill); }
+    .apple-result p { line-height: 1.7; }
+    .apple-result h3 { font-size: 1.7rem; margin: .3rem 0 .7rem; }
+    """
+    build_app().launch(server_name="127.0.0.1", server_port=args.port, share=False, css=css,
                        inbrowser=args.open, theme=theme,
                        footer_links=[])

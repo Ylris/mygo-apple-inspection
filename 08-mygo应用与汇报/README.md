@@ -1,5 +1,13 @@
 # mygo · 从七项品质指标到可拍照的烂果初筛
 
+## 第一次汇报具体改在哪里
+
+- **PPT** 保留原 15 页，致谢前插入 3 页。现场先看采购场景，再看正常、腐烂、碰伤三个实际结果，最后解释换批后误拦的代价。原理论页可照原讲稿使用。
+- **课程报告** 在[原报告](../00-项目规划/首次汇报复现/首次报告.docx)末尾补一页采购应用附录；原八章、公式、实验图表、参考文献仍可按原顺序阅读。[修订后 Word](mygo-二次汇报报告.docx)
+- **程序** 原七指标实验可独立复现。视觉演示沿用以前的数据分组、特征提取、外观缺陷头和视频选帧，在采购操作时首先显示有无可见腐烂迹象。
+
+![同一张腐烂苹果照片在桌面和手机上的实际判定](界面预览.jpg)
+
 ## 原有代码怎样用到了新版
 
 | 原有基础 | 这次具体改动 |
@@ -22,3 +30,5 @@
 2. [模型复现](model/README.md)涵盖训练、导出 ONNX 及浏览器对照。用项目 Python 环境运行 `python 08-mygo应用与汇报/复核AUC.py` 可复算上表涉及的三批分数。
 3. macOS 使用 Command Line Tools、Go 和 Python 运行 `python 08-mygo应用与汇报/desktop/build.py` 构建通用 DMG 与 Windows x64 EXE。macOS 用系统 WKWebView，Windows 优先使用本机 Edge，模型随程序分发。安卓构建和签名见[Android 说明](android/README.md)。
 4. 浏览器验证对全部 777 张照片运行真实推理，两个分类器的二元输出均与 Python 基准一致。[逐项核验记录](model/browser_verification.json)
+
+macOS 通用 DMG 已校验并挂载，在安装包自身的 WKWebView 窗口完成三张照片和一个滚动视频的真实推理。Android 15 模拟器在飞行模式下完成测试，见 Android 验收。Windows 发布包的运行记录可在 [Windows 安装包验证](https://github.com/Ylris/mygo-apple-inspection/actions/workflows/verify-windows.yml) 查看。
