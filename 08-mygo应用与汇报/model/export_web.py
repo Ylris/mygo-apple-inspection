@@ -39,8 +39,6 @@ def main():
         row = next(row for row in rows if row["subclass"] == kind)
         shutil.copyfile(ROOT / row["path"], WEB / "examples" / f"{name}.jpg")
     sequence_root = ROOT / "04-整果验证/公开资料"
-    golden = sequence_root / "frames/f360-apple-golden-3-r0/r0_223.jpg"
-    shutil.copyfile(golden, WEB / "examples/golden.jpg")
     video = sequence_root / "videos/f360-apple-10-r0.mp4"
     shutil.copyfile(video, WEB / "examples/rolling.mp4")
     capture = cv2.VideoCapture(str(video))

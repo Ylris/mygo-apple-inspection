@@ -42,6 +42,4 @@ uv run --no-project --with playwright python 08-mygo应用与汇报/model/verify
 
 转动视频展示 Fruits-360 Apple 10 的同轴拍摄序列，作者为 Mihai Oltean。32 张图片由项目重新编码为视频，按 CC BY-SA 4.0 分享。上游标签为“明显外观缺陷”。[Fruits-360 源图](https://github.com/fruits-360/fruits-360-original-size/tree/d08d3d5b1abfdace697870b0f6aeee0a4edb74b4/Test/Apple%2010) · [许可](https://creativecommons.org/licenses/by-sa/4.0/)
 
-默认品质页选用 Fruits-360 Apple Golden 3 的 r0_223 帧。该样本用于演示照片 Lab 在参考范围内时的估糖步骤，未附带这颗苹果的品质或糖度真值。[金冠样图来源](https://github.com/fruits-360/fruits-360-original-size/tree/d08d3d5b1abfdace697870b0f6aeee0a4edb74b4/Test/Apple%20Golden%203) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-
 新增疮痂示例为同一数据集的留出照片 C_REAL_0004。正常外观转动使用 Fruits-360 的 Apple Red 2 同轴序列。局部损伤多视角短片取自 FruitNet 的 fn-288e4f6d59 组，发布者标签为 Bad，果面一侧可见塌陷和褐变。V. Meshram 与 K. Patil 采集，Saravanan Rajan 发布该子集。本项目按原拍摄顺序选帧并重新编码。这些示例便于课堂对照，独立测试统计见各阶段实验。[Fruits-360 样本索引](../../04-整果验证/results/test_per_fruit.csv) · [FruitNet 对象与来源](../../07-整果误拦分析/新批次数据/README.md)

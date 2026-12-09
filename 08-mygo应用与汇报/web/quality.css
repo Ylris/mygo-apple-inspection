@@ -89,3 +89,8 @@
 @media(max-width:700px) {
  .q-intake {grid-template-areas:'source' 'result' 'samples';grid-template-rows:auto}
 }
+
+.q-refresh-row {display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:10px}
+#q-refresh {background:#f7f3fa;border:1px solid #aa97ba;color:#513468;padding:7px 12px;border-radius:7px;min-height:42px;font:inherit;font-weight:600;cursor:pointer}
+#q-refresh:disabled {opacity:.55;cursor:wait}
+#q-refresh-status {font-size:13px;color:#51485b}

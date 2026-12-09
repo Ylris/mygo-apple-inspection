@@ -10,11 +10,12 @@ const markup = `
 <section class="media-card q-source" aria-labelledby="q-material"><div class="media-head"><h2 id="q-material">果面取样</h2><div class="controls inputs"><label>上传照片或视频<input id="q-file" type="file" accept="image/*,video/*"></label><label class="camera">拍张照片<input id="q-camera" type="file" accept="image/*" capture="environment"></label></div></div>
 <div class="q-stage"><canvas id="q-image" role="img" aria-label="当前苹果照片或自动取样的视频画面"></canvas><video id="q-video" playsinline muted controls hidden></video></div>
 <div id="q-video-tools" hidden><button id="q-playback" hidden>查看原视频</button><span id="q-representative"></span></div>
-<div class="media-foot"><span id="q-filename">公开样本 · 金冠苹果</span></div></section>
+<div class="media-foot"><span id="q-filename"></span></div></section>
 <section id="q-result" class="result-card"><h2>采购初筛结论</h2>
 <div id="q-final" class="q-final" role="status" aria-live="polite"><h3 id="q-verdict">等待判定</h3><div id="q-score-line" hidden><span>品质风险</span><div><strong id="q-score"></strong><small> / 100</small></div><span>送检阈值 <b id="q-decision-cut">—</b> 分</span></div><p id="q-explanation">选择素材后将自动检查。</p></div>
 <div class="q-policy"><label for="q-model">当前品质模型</label><select id="q-model"></select>
-<div class="threshold-control"><div class="threshold-line"><label for="q-threshold">送检阈值</label><output id="q-cutoff" for="q-threshold">—</output><span>分</span><button class="restore" id="q-reset">恢复默认</button></div><input id="q-threshold" type="range" min="0" max="100" step="any" value="50"><p class="threshold-hint">在任一页调整后，两页即时使用同一设置。</p></div></div>
+<div class="threshold-control"><div class="threshold-line"><label for="q-threshold">送检阈值</label><output id="q-cutoff" for="q-threshold">—</output><span>分</span><button class="restore" id="q-reset">恢复默认</button></div><input id="q-threshold" type="range" min="0" max="100" step="any" value="50"><p class="threshold-hint">切换模型会重算品质风险。调整阈值会立即更新送检判定。</p></div>
+<div class="q-refresh-row"><button type="button" id="q-refresh" disabled>重新检测当前苹果</button><span id="q-refresh-status" role="status"></span></div></div>
 <div class="q-sensory"><h3>辅助估计</h3><div class="q-pair"><span>估计甜度分</span><strong id="q-sweetness">—</strong></div><div class="q-pair"><span>估计脆度分</span><strong id="q-crunchiness">—</strong></div><p class="q-caption">两项沿用原表量表，分值可以为负。</p></div>
 <div id="q-visual" hidden><details><summary>查看视觉证据</summary><div class="q-pair"><span>腐烂迹象</span><b id="q-rot-score"></b></div><div class="q-pair"><span>一般外观缺陷</span><b id="q-defect-score"></b></div><p id="q-visual-rule" class="q-caption"></p></details></div></section>
 <section class="q-samples" aria-label="公开演示样本"><span>点击样本立即判定</span><div id="q-examples"></div></section></div>
@@ -125,10 +126,13 @@ export async function mountQuality(container) {
     }));
     el('evidence').hidden=false;
   }
-  async function choose(url,name,isVideo=false,file,exampleKey=null) {
+  async function choose(source, refreshing = false) {
+    const {url, name, isVideo = false, file, exampleKey} = source;
     if(active)active.cancelled=true;
-    const item={video:isVideo,progress:'正在加载素材…',visual:null,blob:file,url};
+    const item={video:isVideo,progress:'正在加载素材…',visual:null,source,blob:file,url};
     active=item;
+    el('refresh').disabled=true;
+    set('refresh-status', refreshing ? '正在重新检测…' : '');
     for(const button of el('examples').children)button.setAttribute('aria-pressed',String(button.dataset.qExample===exampleKey));
     if(fileURL) { URL.revokeObjectURL(fileURL);fileURL=null; }
     video.pause();video.removeAttribute('src');video.load();measured=null;clearMeasurements();clearEvidence();
@@ -140,10 +144,10 @@ export async function mountQuality(container) {
       await ready;
       if(item!==active)return;
       if(isVideo && !file){
-        const response=await fetch(url);if(!response.ok)throw Error('无法打开该视频。');file=await response.blob();
+        const response=await fetch(url);if(!response.ok)throw Error('无法打开该视频。');item.blob=await response.blob();
       }
       if(item!==active)return;
-      if(file){fileURL=URL.createObjectURL(file);item.blob=file;item.url=fileURL;}
+      if(item.blob){fileURL=URL.createObjectURL(item.blob);item.url=fileURL;}
       if(isVideo){
         video.hidden=false;video.src=item.url;
       } else {
@@ -164,13 +168,19 @@ export async function mountQuality(container) {
         el('playback').hidden=false;
       }
       showEvidence(item);displayQuality();
+      if(refreshing)set('refresh-status','已按当前参数重新检测');
+
     } catch(error) {
       if(item!==active)return;
       item.error=isVideo?'整段未获得完整的 8 个有效视角。请核对素材，重新拍摄清晰、持续滚动的单果短片。':'无法确认果面外观。请检查图片或重新拍摄后复检。';
       item.error += ' '+(error.message||'');
       displayQuality();
+      set('refresh-status','本次检测未完成，可重试');
+    } finally {
+      if(item===active)el('refresh').disabled=false;
     }
   }
+  el('refresh').onclick=()=>{if(active)choose(active.source,true);};
   el('playback').onclick=()=>{
     const show=video.hidden;
     video.hidden=!show;canvas.hidden=show;if(!show)video.pause();
@@ -178,10 +188,10 @@ export async function mountQuality(container) {
   };
   for(const id of ['file','camera'])el(id).onchange=e=>{
     const file=e.target.files[0];e.target.value='';if(!file)return;
-    choose(null,file.name,file.type.startsWith('video/')||/\.(mp4|m4v|mov|webm)$/i.test(file.name),file);
+    choose({file,name:file.name,isVideo:file.type.startsWith('video/')||/\.(mp4|m4v|mov|webm)$/i.test(file.name)});
   };
   const examples=[
-    ['fresh','正常红苹果'],['golden','金冠苹果'],['rot','腐烂照片'],['bruise','碰伤照片'],['scab','疮痂照片'],
+    ['fresh','正常红苹果'],['rot','腐烂照片'],['bruise','碰伤照片'],['scab','疮痂照片'],
     ['healthy-turn','正常外观转动',true],['damaged-turn','局部损伤多视角',true],['rolling','Apple 10 转动',true]
   ];
   for(const [key,label,isVideo=false] of examples) {
@@ -189,7 +199,7 @@ export async function mountQuality(container) {
     button.type='button';button.dataset.qExample=key;button.setAttribute('aria-pressed','false');
     const thumb=document.createElement('img');thumb.src='examples/'+key+'.jpg';thumb.alt='';
     button.append(thumb,document.createTextNode(label));
-    button.onclick=()=>choose('examples/'+key+(isVideo?'.mp4':'.jpg'),'公开样本 · '+label,isVideo,null,key);
+    button.onclick=()=>choose({url:'examples/'+key+(isVideo?'.mp4':'.jpg'),name:'公开样本 · '+label,isVideo,exampleKey:key});
     el('examples').append(button);
   }
   function displayQuality() {
@@ -220,6 +230,7 @@ export async function mountQuality(container) {
   }
   el('use-color').onchange=()=>{if(latest)calculate();};
   function syncPolicy(policy) {
+    const modelChanged = policyModel?.id !== policy.modelKey;
     policyModel=policyModels.find(m=>m.id===policy.modelKey);
     threshold=policy.threshold;
     el('model').value=policyModel.id;
@@ -227,6 +238,8 @@ export async function mountQuality(container) {
     set('cutoff',String(threshold));
     set('decision-cut',String(threshold));
     displayQuality();
+    if(active?.visual && !active.error && !el('refresh').disabled)
+      set('refresh-status', modelChanged ? '已按新模型重算品质风险' : '已按新阈值更新判定');
   }
   el('model').onchange=()=>{
     const selected=policyModels.find(m=>m.id===el('model').value);
@@ -245,6 +258,6 @@ export async function mountQuality(container) {
     const {calibration,evaluation,reference}=model;
     set('cal-note','课堂示例将小果占宽对应训练集第10百分位 Size '+calibration.sizeP10.toFixed(2)+'，大果占宽对应第90百分位 '+calibration.sizeP90.toFixed(2)+'。需要固定距离、焦距和构图。');
     set('reference','130 颗 Venus Golden 苹果的仪器色度估 SSC，折外 MAE 为 '+evaluation.sscOofMae.toFixed(3)+' °Brix。参考果 '+reference.id+' 实测 '+reference.ssc.toFixed(2)+' °Brix，折外预测 '+reference.oofSsc.toFixed(2)+' °Brix。');
-    if(!active)await choose('examples/golden.jpg','公开样本 · 金冠苹果',false,null,'golden');
+    if(!active) el('examples').firstElementChild.click();
   } catch {el('result').dataset.state='review';set('verdict','需复检 · 模型未载入');set('explanation','请重新打开应用后再检查。');}
 }

@@ -53,6 +53,8 @@
     el('#quality-tab').click();await wait(ready,'No initial risk');
     if (el('#q-scale, #q-auto, #q-run') || el('#q-model').value!=='linear' || +el('#q-threshold').value!==+field('cut').value)
         throw Error('Shared defaults or automatic measurement missing');
+    if(el('[data-q-example="golden"]') || !el('[data-q-example="fresh"][aria-pressed="true"]'))
+        throw Error('Unexpected default apple or retired sample');
     for (const key of ['fresh','rot','bruise','healthy-turn','rolling','damaged-turn']) {
         el('[data-q-example="'+key+'"]').click();await wait(ready,key+' incomplete');
         const atDefault=risk();
@@ -60,6 +62,20 @@
         if(key==='fresh' && atDefault>=50 || key==='rot' && (atDefault<50 || !el('#q-verdict').textContent.includes('腐烂')))throw Error('Fresh/rotten regression');
         for(const id of ['sweetness','crunchiness']) if(!Number.isFinite(parseFloat(el('#q-result #q-'+id).textContent)))throw Error('Missing estimate');
         if(['healthy-turn','rolling','damaged-turn'].includes(key) && document.querySelectorAll('#q-frame-scores tr').length!==8)throw Error('Video sampling incomplete');
+        if(key==='rot' || key==='damaged-turn') {
+            const name=el('#q-filename').textContent;
+            set(el('#q-threshold'),100);
+            if(state()!=='good' || risk()!==atDefault || !el('#q-refresh-status').textContent.includes('新阈值'))
+                throw Error('Cutoff did not immediately update the current apple');
+            el('#q-refresh').click();
+            if(!el('#q-refresh').disabled || ready())throw Error('Refresh did not start a new inspection');
+            await wait(()=>ready() && !el('#q-refresh').disabled,'Refresh did not finish');
+            if(el('#q-filename').textContent!==name || !el('#q-refresh-status').textContent.includes('已按当前参数重新检测') ||
+               +el('#q-threshold').value!==100 || state()!=='good' ||
+               key==='damaged-turn' && document.querySelectorAll('#q-frame-scores tr').length!==8)
+                throw Error('Refresh lost the source, evidence or policy');
+            el('#q-reset').click();
+        }
         selected.push([key,atDefault,el('#q-verdict').textContent]);
     }
     el('#original-report-tab').click();set(field('model'),'quadratic','change');set(field('cut'),100);

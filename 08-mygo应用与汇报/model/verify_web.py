@@ -27,7 +27,7 @@ def verify_quality(page):
     page.evaluate((MODEL.parent/"desktop/verify-macos.js").read_text())
     page.locator("#quality-tab").click()
     records = {}
-    for key in ("fresh","golden","rot","bruise","scab","rolling","healthy-turn","damaged-turn"):
+    for key in ("fresh","rot","bruise","scab","rolling","healthy-turn","damaged-turn"):
         page.locator(f"[data-q-example={key}]").click()
         expect(page.locator("#q-visual")).to_be_visible(timeout=90000)
         raw = float(page.locator("#q-score").get_attribute("data-raw"))
@@ -41,12 +41,16 @@ def verify_quality(page):
             record["representative"] = page.locator("#q-representative").text_content()
             record["rot_peak_time"] = page.locator("#q-rot-time").text_content()
             record["defect_peak_time"] = page.locator("#q-defect-time").text_content()
-        if key=="golden":
-            page.locator("#q-use-color").uncheck()
-            expect(page.locator("#q-method")).to_contain_text("仅用大小")
-            page.locator("#q-use-color").check()
-            expect(page.locator("#q-score")).to_have_text(record["score"])
         records[key] = record
+    # The color-reference image is an uploaded validation fixture.
+    fixture = ROOT / "04-整果验证/公开资料/frames/f360-apple-golden-3-r0/r0_223.jpg"
+    page.locator("#q-file").set_input_files(str(fixture))
+    expect(page.locator("#q-visual")).to_be_visible(timeout=90000)
+    color_score = page.locator("#q-score").text_content()
+    page.locator("#q-use-color").uncheck()
+    expect(page.locator("#q-method")).to_contain_text("仅用大小")
+    page.locator("#q-use-color").check()
+    expect(page.locator("#q-score")).to_have_text(color_score)
     # Upload identical pixels with a misleading new name to check that only content decides the result.
     page.locator("#q-file").set_input_files({"name":"normal.jpg", "mimeType":"image/jpeg",
                                              "buffer":(WEB/"examples/rot.jpg").read_bytes()})
@@ -109,7 +113,7 @@ def verify(edge, inputs, report):
         check[key] = {"n":len(refs),"decision_disagreements":disagreements,
                       "max_abs_score_difference":max(deltas),"mean_abs_score_difference":sum(deltas)/len(deltas)}
     summary={"browser":"Chromium (Microsoft Edge)" if edge else "Playwright Chromium","external_requests":external,
-             "quality_golden_example":sample_results["golden"], "built_in_samples":sample_results,"retained_photo_comparison":check}
+             "built_in_samples":sample_results,"retained_photo_comparison":check}
     report.write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n")
     print(json.dumps(check,ensure_ascii=False),flush=True)
 
